@@ -6,7 +6,7 @@ var $=function(id){return document.getElementById(id)};
 var esc=function(s){return String(s||'').replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})};
 // status artikel: draft tidak tampil; scheduled tampil saat tanggalnya tiba; published tampil
 var _now=new Date(),_today=_now.getFullYear()+'-'+String(_now.getMonth()+1).padStart(2,'0')+'-'+String(_now.getDate()).padStart(2,'0');
-function isPublished(a){if(a.status==='draft')return false;if(a.status==='scheduled')return (a.date||'')<=_today;return true}
+function isPublished(a){if(a.status==='draft')return false;if(a.status==='scheduled')return a.publishAt?new Date(a.publishAt)<=_now:(a.date||'')<=_today;return true}
 D.articles=(D.articles||[]).filter(isPublished);
 // meta verifikasi Search Console / Bing: hanya dipasang kalau Ade mengisi kodenya sendiri di data.js config
 (function(){var c=D.config||{};
@@ -42,7 +42,7 @@ function fmtDate(d){var m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(d||'');return m?parse
 function catLink(cat){var slug=CATSLUG[cat];return slug?'<a href="'+prefix+'kategori/'+slug+'">'+esc(cat)+'</a>':esc(cat)}
 function readMin(a){var w=(a.bodyHtml||a.excerpt||'').replace(/<[^>]+>/g,' ').split(/\s+/).filter(Boolean).length;return Math.max(1,Math.ceil(w/200))}
 function artCard(a){return '<div class="card"><div class="thumb">'+(a.cover?'<img src="'+prefix+esc(a.cover)+'" alt="Sampul '+esc(a.title)+'" loading="lazy" width="800" height="450">':'<span>'+esc((a.category||'J')[0])+'</span>')+'</div><span class="tag">'+catLink(a.category)+'</span><h3><a class="stretch" href="'+prefix+'artikel?slug='+encodeURIComponent(a.slug)+'">'+esc(a.title)+'</a></h3><p class="excerpt">'+esc(a.excerpt)+'</p><p class="meta">'+esc(a.category)+' \u00b7 <time datetime="'+esc(a.date)+'">'+fmtDate(a.date)+'</time> \u00b7 '+readMin(a)+' menit baca</p><p class="cardact">'+bmBtn(a)+'</p></div>'}
-function toolCard(t){return '<div class="card toolcard"><div class="tic">'+(t.iconImg?'<img src="'+prefix+esc(t.iconImg)+'" alt="Ikon '+esc(t.name)+'" loading="lazy" width="48" height="48">':esc(t.icon||t.name[0]))+'</div><span class="tag">'+esc(t.cat||'Tools')+'</span><h3><a class="stretch" href="'+prefix+'tools#'+t.id+'">'+esc(t.name)+'</a></h3><p>'+esc(t.desc)+'</p><p class="meta"><a class="btn" tabindex="-1" href="'+prefix+'tools#'+t.id+'">Gunakan</a></p></div>'}
+function toolCard(t){if(t.id==='jpg-png')t=Object.assign({},t,{name:'File Converter Gambar',desc:'Konversi PNG, JPG, dan WebP dua arah tanpa unggah.',iconImg:'ikon/file-converter.svg'});return '<div class="card toolcard"><div class="tic">'+(t.iconImg?'<img src="'+prefix+esc(t.iconImg)+'" alt="Ikon '+esc(t.name)+'" loading="lazy" width="48" height="48">':esc(t.icon||t.name[0]))+'</div><span class="tag">'+esc(t.cat||'Tools')+'</span><h3><a class="stretch" href="'+prefix+'tools#'+t.id+'">'+esc(t.name)+'</a></h3><p>'+esc(t.desc)+'</p><p class="meta"><a class="btn" tabindex="-1" href="'+prefix+'tools#'+t.id+'">Gunakan</a></p></div>'}
 function fill(id,html){var el=$(id);if(el&&html)el.innerHTML=html}
 fill('cats',D.categories.map(function(c){return '<div class="card catcard">'+(c.image?'<div class="thumb"><img src="'+esc(c.image)+'" alt="Gambar kategori '+esc(c.name)+'" loading="lazy" width="800" height="450"></div>':'')+'<h3><a class="stretch" href="kategori/'+c.slug+'">'+esc(c.name)+'</a></h3><p>'+esc(c.desc)+'</p>'+(c.imageCredit?'<p class="meta">Foto: '+esc(c.imageCredit)+' ('+esc(c.imageLicense||'')+')</p>':'')+'</div>'}).join(''));
 fill('toolsPick',D.tools.slice(0,6).map(toolCard).join(''));
@@ -318,12 +318,23 @@ if(irGo)irGo.onclick=function(){var f=$('irFile').files[0];if(!checkFile(f,{img:
   canvasBlob(cv,'image/png',1,function(b){$('irOut').innerHTML='Hasil '+w+'×'+h+' px. ';
   var btn=document.createElement('button');btn.textContent='Unduh hasil';btn.onclick=function(){download('jinknet-resize.png',b)};$('irOut').appendChild(btn);});},$('irOut'));};
 var cvGo=$('cvGo');
-if(cvGo)cvGo.onclick=function(){var f=$('cvFile').files[0];if(!checkFile(f,{img:true,maxMB:15,out:$('cvOut')}))return;var fmt=$('cvFmt').value;loadImg(f,function(img){
+if(cvGo)cvGo.onclick=function(){var f=$('cvFile').files[0];var out=$('cvOut');
+  if(!checkFile(f,{img:true,maxMB:15,out:out}))return;
+  if(['image/png','image/jpeg','image/webp'].indexOf(f.type)<0){out.textContent='Format "'+f.name+'" tidak didukung converter ini. Pilih gambar PNG, JPG, atau WebP.';return}
+  var fmt=$('cvFmt').value;
+  if(['png','jpeg','webp'].indexOf(fmt)<0){out.textContent='Format hasil tidak dikenal. Pilih PNG, JPG, atau WebP.';return}
+  var qEl=$('cvQ'),q=qEl?Math.min(100,Math.max(10,parseInt(qEl.value)||92))/100:0.92;
+  out.textContent='Memproses...';
+  loadImg(f,function(img){
   var cv=$('cvCanvas');cv.width=img.naturalWidth;cv.height=img.naturalHeight;var ctx=cv.getContext('2d');
   if(fmt==='jpeg'){ctx.fillStyle='#fff';ctx.fillRect(0,0,cv.width,cv.height)}
   ctx.drawImage(img,0,0);
-  canvasBlob(cv,'image/'+fmt,0.92,function(b){$('cvOut').innerHTML='Selesai. ';
-  var btn=document.createElement('button');btn.textContent='Unduh hasil';btn.onclick=function(){download('jinknet-konversi.'+(fmt==='jpeg'?'jpg':'png'),b)};$('cvOut').appendChild(btn);});},$('cvOut'));};
+  canvasBlob(cv,'image/'+fmt,q,function(b){
+    if(!b){out.textContent='Konversi gagal di browser ini. Coba format hasil lain.';return}
+    if(fmt==='webp'&&b.type!=='image/webp'){out.textContent='Browser ini tidak mendukung ekspor WebP, jadi hasil WebP tidak dibuat. Pilih Ke PNG atau Ke JPG, atau coba browser yang lebih baru.';return}
+    var ext=fmt==='jpeg'?'jpg':fmt;
+    out.innerHTML='Selesai: '+cv.width+'\u00d7'+cv.height+' px, '+(b.size/1024).toFixed(1)+' KB ('+ext.toUpperCase()+'). ';
+    var btn=document.createElement('button');btn.textContent='Unduh hasil';btn.onclick=function(){download('jinknet-konversi.'+ext,b)};out.appendChild(btn);});},out);};
 var crGo=$('crGo');
 if(crGo)crGo.onclick=function(){var f=$('crFile').files[0];if(!checkFile(f,{img:true,maxMB:15,out:$('crOut')}))return;loadImg(f,function(img){
   var r=parseFloat($('crRatio').value),sw=img.naturalWidth,sh=img.naturalHeight,cw=sw,ch=sw/r;
@@ -462,4 +473,88 @@ var tfDl=$('tfDl');if(tfDl)tfDl.onclick=function(){
   if(!$('tfOut').textContent&&tfGo)tfGo.onclick();
   if(!$('tfOut').textContent){alert('Tulis teks dulu, lalu rapikan sebelum unduh.');return}
   download('jinknet-teks.txt',new Blob([$('tfOut').textContent],{type:'text/plain'}))};
+// halaman penulis: artikel terbaru Tim JINK.NET dari data.js
+(function(){var box=$('authorArticles');if(!box)return;
+  var list=D.articles.slice().sort(function(a,b){return (b.date||'').localeCompare(a.date||'')});
+  var cnt=$('authorCount');
+  if(cnt)cnt.textContent=list.length?('Total '+list.length+' artikel diterbitkan. Berikut 12 artikel terbaru:'):'Belum ada artikel terbit.';
+  if(list.length)box.innerHTML=list.slice(0,12).map(artCard).join('');
+})();
+// kartu Text to Speech di daftar tools bila data.js belum memuatnya (tidak dobel setelah data digabung)
+(function(){var el=$('toolList');if(!el)return;
+  if(D.tools.some(function(t){return t.id==='text-to-speech'}))return;
+  var grp=document.getElementById('grup-text-tools');if(!grp)return;
+  var grid=grp.querySelector('.grid');if(!grid)return;
+  var d=document.createElement('div');d.className='card toolcard';
+  d.innerHTML='<div class="tic"><img src="'+prefix+'ikon/text-to-speech.svg" alt="Ikon Text to Speech" loading="lazy" width="48" height="48"></div><span class="tag">Text Tools</span><h3><a class="stretch" href="'+prefix+'tools#text-to-speech">Text to Speech</a></h3><p>Bacakan teks dengan suara bawaan browser.</p><p class="meta"><a class="btn" tabindex="-1" href="'+prefix+'tools#text-to-speech">Gunakan</a></p>';
+  grid.appendChild(d);
+})();
+// Text to Speech: speechSynthesis bawaan browser, tanpa unduh audio
+(function(){var play=$('ttsPlay');if(!play)return;
+  var out=$('ttsOut'),voiceSel=$('ttsVoice'),langSel=$('ttsLang'),rateEl=$('ttsRate'),rateVal=$('ttsRateVal');
+  if(!('speechSynthesis' in window)||typeof SpeechSynthesisUtterance==='undefined'){
+    out.textContent='Browser ini tidak mendukung Text to Speech (speechSynthesis tidak tersedia). Coba browser yang lebih baru.';
+    ['ttsPlay','ttsPause','ttsStop'].forEach(function(id){var b=$(id);if(b)b.disabled=true});
+    return;
+  }
+  var voices=[];
+  function fillVoices(){
+    voices=window.speechSynthesis.getVoices()||[];
+    var lang=langSel?langSel.value:'id-ID';
+    var sorted=voices.slice().sort(function(a,b){
+      var am=(a.lang||'').toLowerCase().indexOf(lang.slice(0,2).toLowerCase())===0?0:1;
+      var bm=(b.lang||'').toLowerCase().indexOf(lang.slice(0,2).toLowerCase())===0?0:1;
+      return am-bm||String(a.name).localeCompare(String(b.name));});
+    voiceSel.innerHTML='';
+    if(!sorted.length){var o=document.createElement('option');o.value='';o.textContent='Suara bawaan browser';voiceSel.appendChild(o);return}
+    sorted.forEach(function(v){var o=document.createElement('option');
+      o.value=v.name;o.textContent=v.name+' ('+(v.lang||'?')+')';voiceSel.appendChild(o)});
+    var match=sorted.filter(function(v){return (v.lang||'').toLowerCase()===lang.toLowerCase()})[0]
+      ||sorted.filter(function(v){return (v.lang||'').toLowerCase().indexOf(lang.slice(0,2).toLowerCase())===0})[0];
+    if(match)voiceSel.value=match.name;
+  }
+  fillVoices();
+  if(typeof window.speechSynthesis.addEventListener==='function')window.speechSynthesis.addEventListener('voiceschanged',fillVoices);
+  else window.speechSynthesis.onvoiceschanged=fillVoices;
+  if(langSel)langSel.onchange=fillVoices;
+  function showRate(){if(rateVal&&rateEl)rateVal.textContent=Number(rateEl.value).toFixed(1)+'x'}
+  if(rateEl){rateEl.oninput=showRate;showRate()}
+  var stopped=false;
+  function chunks(text){
+    var parts=text.replace(/\s+/g,' ').match(/[^.!?\n]+[.!?]?/g)||[text],out2=[],cur='';
+    parts.forEach(function(p){p=p.trim();if(!p)return;
+      while(p.length>180){if(cur){out2.push(cur);cur=''}out2.push(p.slice(0,180));p=p.slice(180)}
+      if((cur+' '+p).trim().length>180){out2.push(cur);cur=p}else cur=(cur+' '+p).trim();});
+    if(cur)out2.push(cur);
+    return out2;
+  }
+  play.onclick=function(){
+    var synth=window.speechSynthesis;
+    if(synth.paused&&synth.speaking){synth.resume();out.textContent='Melanjutkan bacaan...';return}
+    var text=($('ttsText').value||'').trim();
+    if(!text){out.textContent='Tulis teks dulu, lalu tekan Play.';return}
+    synth.cancel();stopped=false;
+    var list=chunks(text),i=0;
+    var voice=voices.filter(function(v){return v.name===voiceSel.value})[0]||null;
+    out.textContent='Membaca '+list.length+' bagian teks...';
+    function next(){
+      if(stopped||i>=list.length){if(!stopped)out.textContent='Selesai membaca.';return}
+      var u=new SpeechSynthesisUtterance(list[i++]);
+      u.lang=langSel?langSel.value:'id-ID';
+      if(voice){u.voice=voice;if(voice.lang)u.lang=voice.lang}
+      u.rate=rateEl?Math.min(2,Math.max(0.5,parseFloat(rateEl.value)||1)):1;
+      u.onend=next;
+      u.onerror=function(e){if(!stopped&&e.error!=='interrupted'&&e.error!=='canceled')out.textContent='Bacaan berhenti: '+(e.error||'kesalahan suara browser')};
+      synth.speak(u);
+    }
+    next();
+  };
+  var pause=$('ttsPause');
+  if(pause)pause.onclick=function(){var synth=window.speechSynthesis;
+    if(synth.speaking&&!synth.paused){synth.pause();out.textContent='Dijeda. Tekan Play untuk melanjutkan.'}
+    else if(synth.paused){synth.resume();out.textContent='Melanjutkan bacaan...'}
+    else out.textContent='Belum ada bacaan berjalan.'};
+  var stop=$('ttsStop');
+  if(stop)stop.onclick=function(){stopped=true;window.speechSynthesis.cancel();out.textContent='Bacaan dihentikan.'};
+})();
 })();

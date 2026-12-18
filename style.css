@@ -233,3 +233,8 @@ input[type=file]{max-width:100%}
 .art-cover figcaption{font-size:12px;color:var(--muted);margin-top:6px}
 @media(max-width:1024px){.sc-login{grid-template-columns:repeat(3,1fr)}}
 @media(max-width:640px){.sc-login{grid-template-columns:repeat(2,1fr)}.sc-head{flex-direction:column;align-items:stretch;gap:10px}.gsearch{max-width:none}}
+
+/* Direktori website 19 Des 2026: ikon logo / huruf, tulisan tetap kecil */
+.dir-ic{display:flex;align-items:center;justify-content:center}
+.toolcard .dir-ic img{width:40px;height:40px;object-fit:contain}
+.toolcard .dir-letter{line-height:44px;font-size:19px;font-weight:700;color:#fff;text-align:center}
