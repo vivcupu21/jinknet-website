@@ -10,21 +10,20 @@
 <link rel="stylesheet" href="style.css"><script type="application/ld+json">{"@context":"https://schema.org","@type":"WebSite","name":"JINK.NET","url":"https://jinknet.my.id/","potentialAction":{"@type":"SearchAction","target":"https://jinknet.my.id/?q={query}","query-input":"required name=query"}}</script></head><body>
 <header><div class="wrap hbar">
 <a class="logo" href="index.html"><img src="logo.png" alt="JINK.NET"></a>
-<nav><a href="index.html">Beranda</a><a href="tools.html">Tools Gratis</a><a href="shortcut.html">Shortcut</a><a href="kategori/teknologi.html">Teknologi</a><a href="kategori/ai.html">AI</a><a href="kategori/gaming.html">Gaming</a><a href="kategori/tutorial.html">Tutorial</a></nav>
+<nav class="mainnav" id="mainNav"><a href="index.html">Beranda</a><a href="tools.html">Tools Gratis</a><a href="shortcut.html">Shortcut</a><a href="kategori/teknologi.html">Teknologi</a><a href="kategori/ai.html">AI</a><a href="kategori/gaming.html">Gaming</a><a href="kategori/tutorial.html">Tutorial</a></nav>
 <form class="search" action="index.html" method="get"><input name="q" placeholder="Cari artikel / tools" aria-label="Pencarian"><button>Cari</button></form>
-<button class="ghost" id="themeBtn" type="button">Mode terang</button>
+<button class="ghost" id="menuBtn" type="button" aria-label="Menu" aria-expanded="false">&#9776;</button><button class="ghost" id="themeBtn" type="button">Mode terang</button>
 </div></header><main class="wrap">
 <section class="hero"><h1>Temukan Informasi, Tutorial &amp; Tools Digital Gratis</h1>
 <p>JINK.NET menyediakan tutorial teknologi, informasi digital, AI, pendidikan, dan berbagai tools online gratis untuk membantu aktivitas sehari-hari.</p>
 <form class="search" id="heroSearch"><input id="q" placeholder="Cari artikel atau tools, mis. QR code" aria-label="Cari"><button>Cari</button></form>
 <div id="results" style="text-align:left;margin-top:18px"></div></section>
+<section class="block"><h2>Kategori Utama</h2><div class="grid" id="cats"></div></section>
+<section class="block"><h2>Artikel Pilihan</h2><div class="grid" id="editor"></div></section>
+<section class="block"><h2>Artikel Terbaru</h2><div class="grid" id="latest"></div></section>
 <div class="ad">Ruang iklan</div>
-<h2>Kategori Populer</h2><div class="grid" id="cats"></div>
-<h2>Tools Online Pilihan</h2><div class="grid" id="toolsPick"></div>
-<h2>Artikel Terbaru</h2><div class="grid" id="latest"></div>
-<h2>Artikel Populer</h2><div class="grid" id="popular"></div>
-<h2>Tutorial Pilihan Editor</h2><div class="grid" id="editor"></div>
-<div class="ad">Ruang iklan</div>
+<section class="block"><h2>Tools Populer</h2><div class="grid" id="toolsPick"></div></section>
+<section class="block"><h2>Artikel Populer</h2><div class="grid" id="popular"></div></section>
 <section class="card"><h3>Rekomendasi</h3><p>Mulai dari <a href="tools.html">Tools Gratis</a> untuk kebutuhan harian, atau buka <a href="shortcut.html">Shortcut</a> situs yang biasa dibuka. Tautan rekomendasi produk (affiliate) bila ada akan diberi label transparansi.</p></section>
 </main><footer><div class="wrap fgrid">
 <div><b>JINK.NET</b><p>Portal informasi, tutorial &amp; tools digital gratis.</p></div>
