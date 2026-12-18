@@ -61,7 +61,7 @@ document.querySelectorAll('[data-category]').forEach(function(el){
   var cat=el.getAttribute('data-category');
   var list=D.articles.filter(function(a){return a.category===cat||(cat==='AI & Artificial Intelligence'&&a.category==='AI')});
   if(!D.articles.length)return;
-  if(!list.length){el.innerHTML='<div class="card"><p>Artikel kategori ini segera hadir. Sementara itu buka <a href="'+prefix+'tools.html">Tools Gratis</a> atau <a href="'+prefix+'index.html">beranda</a>.</p></div>';return}
+  if(!list.length){el.innerHTML='<div class="card"><p>Artikel kategori ini segera hadir. Sementara itu buka <a href="'+prefix+'tools.html">Tools Gratis</a> atau <a href="'+(prefix||'./')+'">beranda</a>.</p></div>';return}
   var per=12,page=0,pages=Math.ceil(list.length/per);
   function draw(){el.innerHTML=list.slice(page*per,page*per+per).map(artCard).join('')+
     (pages>1?'<nav class="pager" aria-label="Halaman daftar artikel"><button type="button" class="ghost" data-pg="-1"'+(page===0?' disabled':'')+'>Sebelumnya</button><span>Halaman '+(page+1)+' dari '+pages+'</span><button type="button" class="ghost" data-pg="1"'+(page>=pages-1?' disabled':'')+'>Berikutnya</button></nav>':'');
@@ -136,7 +136,7 @@ var ab=$('articleBox');
 if(ab){
   var slug=new URLSearchParams(location.search).get('slug');
   var a=D.articles.filter(function(x){return x.slug===slug})[0];
-  if(!a){ab.innerHTML='<article><h1>Artikel tidak ditemukan</h1><p><a href="index.html">Kembali ke beranda</a></p></article>'}
+  if(!a){ab.innerHTML='<article><h1>Artikel tidak ditemukan</h1><p><a href="./">Kembali ke beranda</a></p></article>'}
   else{
     var artUrl='https://jinknet.my.id/artikel.html?slug='+encodeURIComponent(a.slug);
     document.title=a.title+' — JINK.NET';
@@ -161,7 +161,7 @@ if(ab){
       .sort(function(p,q){return q.score-p.score}).slice(0,3).map(function(r){return r.x});
     if(bacaJuga.length<3)bacaJuga=bacaJuga.concat(D.articles.filter(function(x){return x.popular&&x.slug!==a.slug&&bacaJuga.indexOf(x)<0}).slice(0,3-bacaJuga.length));
     var bacaHtml=bacaJuga.length?'<nav class="baca-juga" aria-label="Baca juga"><b>Baca Juga</b>'+bacaJuga.map(function(x){return '<a href="artikel.html?slug='+encodeURIComponent(x.slug)+'">'+esc(x.title)+'</a>'}).join('')+'</nav>':'';
-    ab.innerHTML='<nav class="crumb" aria-label="Breadcrumb"><a href="index.html">Beranda</a> / '+catLink(a.category)+' / '+esc(a.title)+'</nav><article><span class="tag">'+catLink(a.category)+'</span><h1>'+esc(a.title)+'</h1><p class="meta">Oleh <b>JINK.NET</b> \u00b7 Diterbitkan <time datetime="'+esc(a.date)+'">'+fmtDate(a.date)+'</time> \u00b7 Diperbarui <time datetime="'+esc(a.updated||a.date)+'">'+fmtDate(a.updated||a.date)+'</time> \u00b7 '+readMin(a)+' menit baca</p><div class="art-hero" style="background:'+(CATCOLOR[a.category]||CATCOLOR.Teknologi)+'" role="img" aria-label="Ilustrasi kategori '+esc(a.category)+'"><span>'+esc(a.category)+'</span></div><p>'+esc(a.excerpt)+'</p>'+tocHtml+tmp.innerHTML+faq+bacaHtml+
+    ab.innerHTML='<nav class="crumb" aria-label="Breadcrumb"><a href="./">Beranda</a> / '+catLink(a.category)+' / '+esc(a.title)+'</nav><article><span class="tag">'+catLink(a.category)+'</span><h1>'+esc(a.title)+'</h1><p class="meta">Oleh <b>JINK.NET</b> \u00b7 Diterbitkan <time datetime="'+esc(a.date)+'">'+fmtDate(a.date)+'</time> \u00b7 Diperbarui <time datetime="'+esc(a.updated||a.date)+'">'+fmtDate(a.updated||a.date)+'</time> \u00b7 '+readMin(a)+' menit baca</p><div class="art-hero" style="background:'+(CATCOLOR[a.category]||CATCOLOR.Teknologi)+'" role="img" aria-label="Ilustrasi kategori '+esc(a.category)+'"><span>'+esc(a.category)+'</span></div><p>'+esc(a.excerpt)+'</p>'+tocHtml+tmp.innerHTML+faq+bacaHtml+
     (myTags.length?'<p class="tagrow">Tag: '+myTags.map(function(t){return '<a class="tag" href="tag.html?tag='+encodeURIComponent(t)+'">#'+esc(t)+'</a>'}).join(' ')+'</p>':'')+
     '<p class="sharerow"><button type="button" id="shareBtn">Bagikan</button> '+
     '<a class="btn ghost" target="_blank" rel="noopener noreferrer" href="https://wa.me/?text='+encodeURIComponent(a.title+' '+artUrl)+'">WhatsApp</a> '+
@@ -249,7 +249,7 @@ function renderBookmarkPage(){
   var slugs=getBookmarks();
   var list=slugs.map(function(slug){return D.articles.filter(function(a){return a.slug===slug})[0]}).filter(Boolean);
   var clearBtn=$('bmClear');
-  if(!list.length){box.innerHTML='<div class="card"><p>Belum ada artikel tersimpan. Tekan tombol Bookmark pada artikel untuk menyimpannya di browser ini.</p><p><a class="btn" href="index.html">Lihat Artikel</a></p></div>';
+  if(!list.length){box.innerHTML='<div class="card"><p>Belum ada artikel tersimpan. Tekan tombol Bookmark pada artikel untuk menyimpannya di browser ini.</p><p><a class="btn" href="./">Lihat Artikel</a></p></div>';
     if(clearBtn)clearBtn.hidden=true;return}
   if(clearBtn)clearBtn.hidden=false;
   box.innerHTML=list.map(function(a){
@@ -276,7 +276,7 @@ function allTags(){var m={};D.articles.forEach(function(a){(a.tags||[]).forEach(
   document.title='Tag #'+tag+' — JINK.NET';
   if(head)head.textContent='Artikel dengan tag #'+tag+' ('+list.length+')';
   box.innerHTML=list.length?list.map(artCard).join(''):
-    '<div class="card"><p>Tidak ada artikel dengan tag ini. <a href="index.html">Kembali ke beranda</a></p></div>';
+    '<div class="card"><p>Tidak ada artikel dengan tag ini. <a href="./">Kembali ke beranda</a></p></div>';
 })();
 // 404: artikel populer + tools pilihan
 (function(){var box=$('notFoundPopular');if(!box)return;
