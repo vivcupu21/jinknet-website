@@ -197,3 +197,11 @@ a.tag:hover{text-decoration:none;border-color:var(--blue)}
 .card .stretch:focus-visible{outline:none}
 .card .stretch:focus-visible::after{outline:2px solid var(--cyan);outline-offset:2px}
 .card .tag,.card .cardact,.card .btn,.card button{position:relative;z-index:2}
+
+/* QC 18 Des 2026: area mati kartu, checkbox, tag terbaca */
+.cardact{pointer-events:none}
+.cardact button,.cardact a{pointer-events:auto}
+.catcard h3{min-height:0}
+.tag{font-size:12px}
+input[type=checkbox],input[type=radio]{min-height:0;width:18px;height:18px;vertical-align:middle}
+input[type=file]{max-width:100%}
