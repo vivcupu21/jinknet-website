@@ -214,6 +214,7 @@ input[type=file]{max-width:100%}
 .toolcard .tic img{width:44px;height:44px;display:block}
 .tile .ic-logo{background:#fff;display:flex;align-items:center;justify-content:center;overflow:hidden}
 .tile .ic-logo img{width:36px;height:36px;object-fit:contain;display:block}
+/* Semua shortcut kecil 19 Des 2026: desktop 11, tablet 6, HP 4 */
 .sc-login{grid-template-columns:repeat(11,1fr);gap:8px}
 .tile-login{padding:10px 4px}
 .tile-login .ic{width:40px;height:40px;margin:0 auto 5px;border-radius:11px}

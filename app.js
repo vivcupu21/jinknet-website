@@ -193,7 +193,7 @@ if(ab){
 }
 // shortcut
 var scBox=$('shortcuts');
-function scTile(s){var login=s.group==='Login Cepat';return '<a class="card tile'+(login?' tile-login':'')+'" href="'+esc(s.url)+'" target="_blank" rel="noopener noreferrer" aria-label="'+esc(s.name)+' (buka di tab baru)"><div class="ic'+(s.logo?' ic-logo':'')+'"'+(s.logo?'':' style="background:'+esc(s.color||'#1e90ff')+'"')+'>'+(s.logo?'<img src="'+prefix+esc(s.logo)+'" alt="Logo '+esc(s.name)+'" loading="lazy" width="64" height="64">':esc(s.icon||s.name[0]))+'</div>'+(login?'':'<span class="tag">'+esc(s.group||'Shortcut')+'</span>')+'<h3>'+esc(s.name)+'</h3>'+(login?'':'<p>'+esc(s.note||'')+'</p>')+'</a>'}
+function scTile(s){return '<a class="card tile tile-login" href="'+esc(s.url)+'" target="_blank" rel="noopener noreferrer" aria-label="'+esc(s.name)+' (buka di tab baru)"><div class="ic'+(s.logo?' ic-logo':'')+'"'+(s.logo?'':' style="background:'+esc(s.color||'#1e90ff')+'"')+'>'+(s.logo?'<img src="'+prefix+esc(s.logo)+'" alt="Logo '+esc(s.name)+'" loading="lazy" width="64" height="64">':esc(s.icon||s.name[0]))+'</div><h3>'+esc(s.name)+'</h3></a>'}
 function renderShortcuts(){
   if(!scBox)return;
   var mine=[];try{mine=JSON.parse(localStorage.getItem('jink-shortcuts')||'[]')}catch(e){}
@@ -202,7 +202,7 @@ function renderShortcuts(){
   var seen={};order.forEach(function(g){seen[g]=1});
   all.forEach(function(x){if(!seen[x.group||'Shortcut']){order.push(x.group||'Shortcut');seen[x.group||'Shortcut']=1}});
   if(all.length)scBox.innerHTML=order.map(function(g){var list=all.filter(function(x){return (x.group||'Shortcut')===g});
-    return list.length?'<section class="block"><h2>'+esc(g)+'</h2><div class="grid sc-grid'+(g==='Login Cepat'?' sc-login':'')+'">'+list.map(scTile).join('')+'</div></section>':''}).join('');
+    return list.length?'<section class="block"><h2>'+esc(g)+'</h2><div class="grid sc-grid sc-login">'+list.map(scTile).join('')+'</div></section>':''}).join('');
 }
 renderShortcuts();
 var scAdd=$('scAdd');
