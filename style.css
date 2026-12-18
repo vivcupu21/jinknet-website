@@ -32,7 +32,7 @@ section.block{margin:34px 0}
 h2{font-size:19px;line-height:1.35;margin:0 0 14px}
 h3{font-size:15px;line-height:1.4;margin:0 0 6px}
 .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
-.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:16px;display:flex;flex-direction:column}
+.card{position:relative;background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:16px;display:flex;flex-direction:column}
 a.card{color:var(--text)}
 .card:hover{border-color:var(--blue);box-shadow:var(--shadow)}
 .card p{color:var(--muted);margin:6px 0;font-size:13px}
@@ -173,3 +173,27 @@ footer{font-size:14px}
 .card{padding:12px}
 .hero .search button{padding:11px 12px}
 }
+
+/* Fitur tambahan final 18 Des 2026: back-to-top, progress, bookmark, tag, share */
+.back-top{position:fixed;right:16px;bottom:16px;z-index:40;padding:9px 14px;border-radius:99px;box-shadow:var(--shadow);font-size:13px}
+#readProgress{position:fixed;top:0;left:0;height:3px;width:0;background:linear-gradient(90deg,var(--blue),var(--cyan));z-index:50}
+.cardact{margin:8px 0 0}
+.bmbtn{padding:5px 11px;font-size:12px;min-height:32px}
+.bmbtn[aria-pressed="true"]{color:var(--cyan);border-color:var(--cyan)}
+.sharerow{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.tagrow{display:flex;gap:6px;flex-wrap:wrap;align-items:center;font-size:13px;color:var(--muted)}
+.taglink{display:inline-block;margin:0 4px 8px 0;padding:4px 11px;font-size:12px}
+a.tag:hover{text-decoration:none;border-color:var(--blue)}
+.suggest a.sug-on{background:var(--card2)}
+.hbar .search{position:relative}
+.head-sug{position:absolute;top:calc(100% + 6px);right:0;width:300px;max-width:80vw;margin:0;z-index:45;box-shadow:var(--shadow)}
+.ad{min-height:60px;max-width:728px;margin-left:auto;margin-right:auto}
+@media(max-width:640px){.ad{min-height:50px}.back-top{right:12px;bottom:12px}}
+
+/* kartu seluruhnya bisa diklik (stretched-link), tombol/tag di atasnya */
+.card .stretch::after{content:"";position:absolute;inset:0;z-index:1;border-radius:var(--radius)}
+.card:has(.stretch){cursor:pointer}
+.card:has(.stretch):hover{border-color:var(--blue);box-shadow:var(--shadow)}
+.card .stretch:focus-visible{outline:none}
+.card .stretch:focus-visible::after{outline:2px solid var(--cyan);outline-offset:2px}
+.card .tag,.card .cardact,.card .btn,.card button{position:relative;z-index:2}
