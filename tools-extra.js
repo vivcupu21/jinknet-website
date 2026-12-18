@@ -313,4 +313,599 @@
       return new Blob(parts, { type: "application/pdf" });
     }
   };
+
+  /* ---------- PDF merge / split / compress ----------
+     Parser sederhana, 100% client-side, tanpa library:
+     - Hanya PDF tidak terenkripsi dengan xref klasik + objek klasik.
+       PDF terenkripsi (/Encrypt), object stream (/ObjStm), dan xref
+       stream ditolak dengan pesan Bahasa Indonesia.
+     - Urutan halaman mengikuti pohon /Pages -> /Kids.
+     - Objek disalin dengan nomor baru; semua referensi di dictionary /
+       array diperbarui, isi stream tidak diubah (kecuali compressor).
+     - MediaBox/Resources/Rotate diwarisi dari ancestor /Pages bila
+       halaman tidak punya sendiri.
+     - Hasil selalu xref klasik yang dibangun ulang.
+     Batasan jujur: merge/split tidak membawa outline/metadata/info dari
+     PDF sumber; link internal ke halaman yang tidak ikut diambil
+     menjadi null. Compressor hanya membuang /Metadata + objek tak
+     terjangkau dan mengompres stream yang belum punya /Filter. */
+  function pdfFail(msg) { throw new Error(msg); }
+
+  function latin1(bytes) {
+    var s = "";
+    for (var i = 0; i < bytes.length; i += 8192)
+      s += String.fromCharCode.apply(null, bytes.subarray(i, i + 8192));
+    return s;
+  }
+
+  async function pdfInputBytes(input) {
+    if (input instanceof ArrayBuffer) return new Uint8Array(input);
+    if (ArrayBuffer.isView(input))
+      return new Uint8Array(input.buffer, input.byteOffset, input.byteLength);
+    if (input && typeof input.arrayBuffer === "function")
+      return new Uint8Array(await input.arrayBuffer()); // Blob / File
+    pdfFail("Input PDF harus ArrayBuffer atau File/Blob.");
+  }
+
+  /* --- parser nilai PDF (dict/array/nama/angka/referensi/string) --- */
+  function pdfSkip(text, pos) {
+    while (pos < text.length) {
+      var c = text[pos];
+      if (c === " " || c === "\t" || c === "\r" || c === "\n" ||
+          c === "\f" || c === "\0") { pos++; continue; }
+      if (c === "%") {
+        while (pos < text.length && text[pos] !== "\n" && text[pos] !== "\r") pos++;
+        continue;
+      }
+      break;
+    }
+    return pos;
+  }
+
+  var PDF_NUM_RE = /^[+-]?(\d+\.?\d*|\.\d+)/;
+  var PDF_WORD_RE = /^[^\s<>\[\]{}\/%()]+/;
+
+  function parsePdfValue(text, pos) {
+    pos = pdfSkip(text, pos);
+    if (pos >= text.length) pdfFail("Struktur PDF tidak valid: data terpotong.");
+    var c = text[pos], m, i;
+
+    if (text.substr(pos, 2) === "<<") {
+      var entries = [];
+      pos += 2;
+      for (;;) {
+        pos = pdfSkip(text, pos);
+        if (text.substr(pos, 2) === ">>") { pos += 2; break; }
+        if (text[pos] !== "/")
+          pdfFail("Struktur PDF tidak valid: kunci dictionary rusak.");
+        m = PDF_WORD_RE.exec(text.slice(pos + 1, pos + 256));
+        if (!m) pdfFail("Struktur PDF tidak valid: nama kunci rusak.");
+        var key = m[0];
+        pos += 1 + key.length;
+        var val = parsePdfValue(text, pos);
+        pos = val.end;
+        var found = null;
+        for (i = 0; i < entries.length; i++)
+          if (entries[i].key === key) found = entries[i];
+        if (found) found.value = val.node;
+        else entries.push({ key: key, value: val.node });
+      }
+      return { node: { type: "dict", entries: entries }, end: pos };
+    }
+    if (c === "[") {
+      var items = [];
+      pos++;
+      for (;;) {
+        pos = pdfSkip(text, pos);
+        if (pos >= text.length) pdfFail("Struktur PDF tidak valid: array terpotong.");
+        if (text[pos] === "]") { pos++; break; }
+        var item = parsePdfValue(text, pos);
+        items.push(item.node);
+        pos = item.end;
+      }
+      return { node: { type: "array", items: items }, end: pos };
+    }
+    if (c === "/") {
+      m = PDF_WORD_RE.exec(text.slice(pos + 1, pos + 256));
+      if (!m) pdfFail("Struktur PDF tidak valid: nama rusak.");
+      return { node: { type: "name", name: m[0], raw: "/" + m[0] },
+               end: pos + 1 + m[0].length };
+    }
+    if (c === "(") {
+      var depth = 0;
+      for (i = pos; i < text.length; i++) {
+        if (text[i] === "\\") { i++; continue; }
+        if (text[i] === "(") depth++;
+        else if (text[i] === ")" && --depth === 0) { i++; break; }
+      }
+      if (depth !== 0) pdfFail("Struktur PDF tidak valid: string terpotong.");
+      return { node: { type: "string", raw: text.slice(pos, i) }, end: i };
+    }
+    if (c === "<") {
+      var gt = text.indexOf(">", pos);
+      if (gt < 0) pdfFail("Struktur PDF tidak valid: hex string terpotong.");
+      return { node: { type: "string", raw: text.slice(pos, gt + 1) }, end: gt + 1 };
+    }
+    m = PDF_NUM_RE.exec(text.slice(pos, pos + 64));
+    if (m) {
+      var first = m[0], afterFirst = pos + first.length;
+      // Referensi "N G R"?
+      var p2 = pdfSkip(text, afterFirst);
+      var m2 = PDF_NUM_RE.exec(text.slice(p2, p2 + 64));
+      if (m2 && /^\d+$/.test(first) && /^\d+$/.test(m2[0])) {
+        var p3 = pdfSkip(text, p2 + m2[0].length);
+        if (text[p3] === "R" && !/[A-Za-z0-9_]/.test(text[p3 + 1] || "")) {
+          return { node: { type: "ref", num: parseInt(first, 10) }, end: p3 + 1 };
+        }
+      }
+      return { node: { type: "number", raw: first }, end: afterFirst };
+    }
+    m = PDF_WORD_RE.exec(text.slice(pos, pos + 256));
+    if (m) return { node: { type: "keyword", raw: m[0] }, end: pos + m[0].length };
+    pdfFail("Struktur PDF tidak valid di posisi " + pos + ".");
+  }
+
+  function dictGet(node, key) {
+    if (!node || node.type !== "dict") return undefined;
+    for (var i = 0; i < node.entries.length; i++)
+      if (node.entries[i].key === key) return node.entries[i].value;
+    return undefined;
+  }
+  function dictSet(node, key, value) {
+    for (var i = 0; i < node.entries.length; i++)
+      if (node.entries[i].key === key) { node.entries[i].value = value; return; }
+    node.entries.push({ key: key, value: value });
+  }
+  function dictRemove(node, key) {
+    node.entries = node.entries.filter(function (e) { return e.key !== key; });
+  }
+  function nameNode(name) { return { type: "name", name: name, raw: "/" + name }; }
+  function refNode(num) { return { type: "ref", num: num }; }
+  function nullNode() { return { type: "keyword", raw: "null" }; }
+  function makeDict(pairs) {
+    return { type: "dict",
+             entries: pairs.map(function (p) { return { key: p[0], value: p[1] }; }) };
+  }
+
+  function serializeNode(node) {
+    var i, parts;
+    if (node.type === "ref") return node.num + " 0 R";
+    if (node.type === "dict") {
+      parts = [];
+      for (i = 0; i < node.entries.length; i++)
+        parts.push("/" + node.entries[i].key + " " +
+                   serializeNode(node.entries[i].value));
+      return parts.length ? "<< " + parts.join(" ") + " >>" : "<< >>";
+    }
+    if (node.type === "array") {
+      parts = node.items.map(serializeNode);
+      return "[" + parts.join(" ") + "]";
+    }
+    return node.raw;
+  }
+
+  /* --- parse dokumen: xref klasik, trailer, pohon halaman --- */
+  function parsePdfDoc(bytes) {
+    var text = latin1(bytes);
+    var headerAt = text.indexOf("%PDF-");
+    if (headerAt < 0 || headerAt > 1024)
+      pdfFail("File ini bukan PDF yang valid.");
+    var sx = text.lastIndexOf("startxref");
+    var sxm = sx >= 0 ? /startxref\s*(\d+)/.exec(text.slice(sx, sx + 64)) : null;
+    if (!sxm) pdfFail("Struktur PDF tidak valid: startxref tidak ditemukan.");
+
+    var offsets = new Map(); // num -> {offset, gen}
+    var rootNum = null, infoNum = null;
+    var queue = [parseInt(sxm[1], 10)], visited = new Set(), firstTrailer = true;
+
+    while (queue.length) {
+      var pos = queue.shift();
+      if (visited.has(pos)) continue;
+      visited.add(pos);
+      if (visited.size > 50) pdfFail("Struktur PDF tidak valid: rantai xref terlalu panjang.");
+      var p = pdfSkip(text, pos);
+      if (text.substr(p, 4) !== "xref" || /[A-Za-z0-9]/.test(text[p + 4] || "")) {
+        if (/^\d+\s+\d+\s+obj\b/.test(text.slice(p, p + 64)))
+          pdfFail("PDF dengan xref stream belum didukung. " +
+                  "Simpan ulang PDF ini dengan xref klasik, lalu coba lagi.");
+        pdfFail("Struktur xref PDF tidak valid atau tidak didukung.");
+      }
+      p += 4;
+      for (;;) {
+        p = pdfSkip(text, p);
+        if (text.substr(p, 7) === "trailer") {
+          var tr = parsePdfValue(text, p + 7);
+          if (tr.node.type !== "dict")
+            pdfFail("Struktur PDF tidak valid: trailer rusak.");
+          if (dictGet(tr.node, "Encrypt") !== undefined)
+            pdfFail("PDF terenkripsi/berpassword belum didukung. " +
+                    "Buka proteksinya dulu, lalu coba lagi.");
+          if (dictGet(tr.node, "XRefStm") !== undefined)
+            pdfFail("PDF dengan object stream/xref stream belum didukung. " +
+                    "Simpan ulang PDF ini dengan xref klasik, lalu coba lagi.");
+          if (firstTrailer) {
+            var root = dictGet(tr.node, "Root");
+            var info = dictGet(tr.node, "Info");
+            if (root && root.type === "ref") rootNum = root.num;
+            if (info && info.type === "ref") infoNum = info.num;
+            firstTrailer = false;
+          }
+          var prev = dictGet(tr.node, "Prev");
+          if (prev && prev.type === "number") queue.push(parseInt(prev.raw, 10));
+          break;
+        }
+        var head = /^(\d+)\s+(\d+)/.exec(text.slice(p, p + 64));
+        if (!head) pdfFail("Struktur xref PDF tidak valid.");
+        var start = parseInt(head[1], 10), count = parseInt(head[2], 10);
+        p += head[0].length;
+        for (var i = 0; i < count; i++) {
+          p = pdfSkip(text, p);
+          var ent = /^(\d+)\s+(\d+)\s+([nf])/.exec(text.slice(p, p + 64));
+          if (!ent) pdfFail("Struktur xref PDF tidak valid.");
+          p += ent[0].length;
+          if (ent[3] === "n" && !offsets.has(start + i))
+            offsets.set(start + i,
+                        { offset: parseInt(ent[1], 10), gen: parseInt(ent[2], 10) });
+        }
+      }
+    }
+
+    var doc = { bytes: bytes, text: text, offsets: offsets,
+                cache: new Map(), rootNum: rootNum, infoNum: infoNum,
+                metadataNums: new Set(), pages: [], pageByNum: new Map(),
+                treeNums: new Set() };
+
+    // Tolak object stream / xref stream; catat objek /Metadata.
+    offsets.forEach(function (entry, num) {
+      var peek = text.slice(entry.offset, entry.offset + 16384);
+      var cut = peek.search(/\bstream\b|\bendobj\b/);
+      if (cut >= 0) peek = peek.slice(0, cut);
+      if (/\/Type\s*\/ObjStm\b/.test(peek))
+        pdfFail("PDF dengan object stream (/ObjStm) belum didukung. " +
+                "Simpan ulang PDF ini dengan objek klasik, lalu coba lagi.");
+      if (/\/Type\s*\/XRef\b/.test(peek))
+        pdfFail("PDF dengan xref stream belum didukung. " +
+                "Simpan ulang PDF ini dengan xref klasik, lalu coba lagi.");
+      if (/\/Type\s*\/Metadata\b/.test(peek)) doc.metadataNums.add(num);
+      if (doc.rootNum === null && /\/Type\s*\/Catalog\b/.test(peek))
+        doc.rootNum = num;
+    });
+    if (doc.rootNum === null)
+      pdfFail("Struktur PDF tidak valid: katalog (/Root) tidak ditemukan.");
+
+    var catalog = parsePdfObject(doc, doc.rootNum);
+    if (!catalog || catalog.node.type !== "dict")
+      pdfFail("Struktur PDF tidak valid: katalog rusak.");
+    var pagesRef = dictGet(catalog.node, "Pages");
+    if (!pagesRef || pagesRef.type !== "ref")
+      pdfFail("Struktur PDF tidak valid: pohon halaman (/Pages) tidak ditemukan.");
+    doc.treeNums.add(doc.rootNum);
+    walkPageTree(doc, pagesRef.num, {}, new Set());
+    if (!doc.pages.length)
+      pdfFail("PDF ini tidak punya halaman yang bisa dibaca.");
+    return doc;
+  }
+
+  function walkPageTree(doc, num, inherited, path) {
+    if (path.has(num))
+      pdfFail("Struktur PDF tidak valid: pohon halaman berputar (cycle).");
+    var obj = parsePdfObject(doc, num);
+    if (!obj || obj.node.type !== "dict")
+      pdfFail("Struktur PDF tidak valid: simpul halaman " + num + " rusak.");
+    var type = dictGet(obj.node, "Type");
+    var kids = dictGet(obj.node, "Kids");
+    var isPage = (type && type.type === "name" && type.name === "Page") ||
+                 !kids || kids.type !== "array";
+    if (isPage) {
+      var page = { num: num, inherited: inherited };
+      doc.pages.push(page);
+      if (!doc.pageByNum.has(num)) doc.pageByNum.set(num, page);
+      return;
+    }
+    doc.treeNums.add(num);
+    var childInherited = {};
+    ["MediaBox", "Resources", "Rotate"].forEach(function (k) {
+      if (inherited[k] !== undefined) childInherited[k] = inherited[k];
+      var v = dictGet(obj.node, k);
+      if (v !== undefined) childInherited[k] = v;
+    });
+    path.add(num);
+    kids.items.forEach(function (kid) {
+      if (!kid || kid.type !== "ref")
+        pdfFail("Struktur PDF tidak valid: /Kids berisi bukan referensi.");
+      walkPageTree(doc, kid.num, childInherited, path);
+    });
+    path.delete(num);
+  }
+
+  function parsePdfObject(doc, num) {
+    if (doc.cache.has(num)) return doc.cache.get(num);
+    var entry = doc.offsets.get(num);
+    if (!entry) return null;
+    var text = doc.text;
+    var head = /^(\d+)\s+(\d+)\s+obj\b/.exec(text.slice(entry.offset, entry.offset + 64));
+    if (!head)
+      pdfFail("Struktur PDF tidak valid: objek " + num + " tidak ditemukan di xref.");
+    var parsed = parsePdfValue(text, entry.offset + head[0].length);
+    var p = pdfSkip(text, parsed.end);
+    var stream = null;
+    if (text.substr(p, 6) === "stream" &&
+        (text[p + 6] === "\r" || text[p + 6] === "\n" || text[p + 6] === " ")) {
+      var q = p + 6;
+      if (text.substr(q, 2) === "\r\n") q += 2;
+      else if (text[q] === "\r" || text[q] === "\n") q++;
+      else { while (text[q] === " " || text[q] === "\t") q++;
+             if (text.substr(q, 2) === "\r\n") q += 2;
+             else if (text[q] === "\r" || text[q] === "\n") q++; }
+      var lenNode = dictGet(parsed.node, "Length");
+      var length = null;
+      if (lenNode && lenNode.type === "number") length = parseInt(lenNode.raw, 10);
+      else if (lenNode && lenNode.type === "ref") {
+        var lenObj = parsePdfObject(doc, lenNode.num);
+        if (lenObj && lenObj.node.type === "number")
+          length = parseInt(lenObj.node.raw, 10);
+      }
+      if (length === null || !(length >= 0) || q + length > doc.bytes.length) {
+        var endAt = text.indexOf("endstream", q);
+        if (endAt < 0)
+          pdfFail("Struktur PDF tidak valid: stream objek " + num + " terpotong.");
+        length = endAt - q;
+        if (length >= 2 && text.substr(q + length - 2, 2) === "\r\n") length -= 2;
+        else if (length >= 1 && (text[q + length - 1] === "\n" ||
+                                 text[q + length - 1] === "\r")) length -= 1;
+      }
+      stream = doc.bytes.slice(q, q + length);
+    }
+    var obj = { num: num, node: parsed.node, stream: stream };
+    doc.cache.set(num, obj);
+    return obj;
+  }
+
+  /* --- menyalin objek dengan penomoran ulang --- */
+  function transformNode(node, ctx, topSkip) {
+    var i;
+    if (node.type === "ref") {
+      var mapped = copyRef(ctx, node.num);
+      return mapped === null ? nullNode() : refNode(mapped);
+    }
+    if (node.type === "dict") {
+      var entries = [];
+      for (i = 0; i < node.entries.length; i++) {
+        var e = node.entries[i];
+        if (topSkip && topSkip.has(e.key)) continue;
+        if (ctx.dropMetadata && e.key === "Metadata") continue;
+        if (ctx.dropMetadata && e.value.type === "ref" &&
+            ctx.doc.metadataNums.has(e.value.num)) continue;
+        entries.push({ key: e.key, value: transformNode(e.value, ctx, null) });
+      }
+      return { type: "dict", entries: entries };
+    }
+    if (node.type === "array")
+      return { type: "array",
+               items: node.items.map(function (it) {
+                 return transformNode(it, ctx, null);
+               }) };
+    return node; // nama/angka/string/keyword: apa adanya
+  }
+
+  function copyRef(ctx, oldNum) {
+    var doc = ctx.doc;
+    if (!(oldNum > 0)) return null;
+    if (ctx.dropMetadata && doc.metadataNums.has(oldNum)) return null;
+    if (ctx.mode !== "compress") {
+      if (oldNum === doc.rootNum) return 1;
+      if (doc.treeNums.has(oldNum)) return 2;
+      if (doc.pageByNum.has(oldNum)) {
+        if (ctx.selected && !ctx.selected.has(oldNum)) return null;
+        if (ctx.map.has(oldNum)) return ctx.map.get(oldNum);
+        return copyPage(ctx, oldNum, false);
+      }
+    }
+    if (ctx.map.has(oldNum)) return ctx.map.get(oldNum);
+    return copyGeneric(ctx, oldNum);
+  }
+
+  function copyGeneric(ctx, oldNum) {
+    var src = parsePdfObject(ctx.doc, oldNum);
+    if (!src) return null; // referensi menggantung -> null
+    var newNum = ctx.out.objects.length;
+    ctx.out.objects.push(null);
+    ctx.map.set(oldNum, newNum);
+    var node = transformNode(src.node, ctx, null);
+    ctx.out.objects[newNum] = { node: node, stream: src.stream };
+    return newNum;
+  }
+
+  function copyPage(ctx, oldNum, forceNew) {
+    if (!forceNew && ctx.map.has(oldNum)) return ctx.map.get(oldNum);
+    var src = parsePdfObject(ctx.doc, oldNum);
+    if (!src || src.node.type !== "dict")
+      pdfFail("Struktur PDF tidak valid: halaman rusak.");
+    var newNum = ctx.out.objects.length;
+    ctx.out.objects.push(null);
+    if (!ctx.map.has(oldNum)) ctx.map.set(oldNum, newNum);
+    var node = transformNode(src.node, ctx, new Set(["Parent"]));
+    dictSet(node, "Type", nameNode("Page"));
+    dictSet(node, "Parent", refNode(2));
+    var inherited = ctx.doc.pageByNum.get(oldNum).inherited;
+    ["MediaBox", "Resources", "Rotate"].forEach(function (k) {
+      if (dictGet(node, k) === undefined && inherited[k] !== undefined)
+        dictSet(node, k, transformNode(inherited[k], ctx, null));
+    });
+    ctx.out.objects[newNum] = { node: node, stream: src.stream };
+    return newNum;
+  }
+
+  function newCopyCtx(doc, out, mode, selected, dropMetadata) {
+    return { doc: doc, out: out, mode: mode, selected: selected,
+             dropMetadata: !!dropMetadata, map: new Map() };
+  }
+
+  /* --- serialisasi hasil: xref klasik dibangun ulang --- */
+  function buildPdfBytes(out, rootNum, infoNum) {
+    var enc = new TextEncoder();
+    var parts = [], offsets = [0], length = 0, i;
+    function add(chunk) {
+      var b = typeof chunk === "string" ? enc.encode(chunk) : chunk;
+      parts.push(b); length += b.length;
+    }
+    add(new Uint8Array([0x25, 0x50, 0x44, 0x46, 0x2D, 0x31, 0x2E, 0x34, 0x0A,
+                        0x25, 0xE2, 0xE3, 0xCF, 0xD3, 0x0A])); // %PDF-1.4 + biner
+    for (i = 1; i < out.objects.length; i++) {
+      var obj = out.objects[i] || { node: nullNode(), stream: null };
+      if (obj.stream && obj.node.type === "dict")
+        dictSet(obj.node, "Length",
+                { type: "number", raw: String(obj.stream.length) });
+      offsets[i] = length;
+      add(i + " 0 obj\n" + serializeNode(obj.node) + "\n");
+      if (obj.stream) {
+        add("stream\n");
+        add(obj.stream);
+        add("\nendstream\n");
+      }
+      add("endobj\n");
+    }
+    var xrefPos = length, total = out.objects.length;
+    var xref = "xref\n0 " + total + "\n0000000000 65535 f \n";
+    for (i = 1; i < total; i++)
+      xref += String(offsets[i]).padStart(10, "0") + " 00000 n \n";
+    var trailer = "<< /Size " + total + " /Root " + rootNum + " 0 R" +
+                  (infoNum ? " /Info " + infoNum + " 0 R" : "") + " >>";
+    add(xref + "trailer\n" + trailer + "\nstartxref\n" + xrefPos + "\n%%EOF\n");
+    var bytes = new Uint8Array(length), at = 0;
+    parts.forEach(function (part) { bytes.set(part, at); at += part.length; });
+    return bytes;
+  }
+
+  function finishWithPages(out, kidNums) {
+    out.objects[1] = { node: makeDict([["Type", nameNode("Catalog")],
+                                       ["Pages", refNode(2)]]), stream: null };
+    out.objects[2] = { node: makeDict([
+      ["Type", nameNode("Pages")],
+      ["Kids", { type: "array", items: kidNums.map(refNode) }],
+      ["Count", { type: "number", raw: String(kidNums.length) }]
+    ]), stream: null };
+    return new Blob([buildPdfBytes(out, 1, null)], { type: "application/pdf" });
+  }
+
+  function collectKids(ctx, doc, pageNumsInOrder) {
+    var seen = new Map(), kids = [];
+    pageNumsInOrder.forEach(function (oldNum) {
+      var n = seen.get(oldNum) || 0;
+      seen.set(oldNum, n + 1);
+      kids.push(copyPage(ctx, oldNum, n > 0)); // duplikat: objek halaman baru
+    });
+    return kids;
+  }
+
+  /* Gabung beberapa PDF (ArrayBuffer/File/Blob) jadi satu Blob PDF,
+     urutan halaman mengikuti urutan file lalu pohon /Pages tiap file. */
+  async function mergePdfs(inputs) {
+    if (!Array.isArray(inputs) || !inputs.length)
+      pdfFail("Pilih minimal satu file PDF untuk digabung.");
+    var out = { objects: [null, null, null] }; // 1=Catalog, 2=Pages
+    var kids = [];
+    for (var i = 0; i < inputs.length; i++) {
+      var doc = parsePdfDoc(await pdfInputBytes(inputs[i]));
+      var selected = new Set(doc.pages.map(function (p) { return p.num; }));
+      var ctx = newCopyCtx(doc, out, "merge", selected, false);
+      kids = kids.concat(collectKids(
+        ctx, doc, doc.pages.map(function (p) { return p.num; })));
+    }
+    return finishWithPages(out, kids);
+  }
+
+  function parsePageSpec(spec, total) {
+    if (typeof spec !== "string" || !spec.trim())
+      pdfFail("Tulis halaman yang mau diambil, contoh: 1,3-5.");
+    var indices = [];
+    spec.split(",").forEach(function (rawPart) {
+      var part = rawPart.trim();
+      var m = /^(\d+)(?:\s*-\s*(\d+))?$/.exec(part);
+      if (!m)
+        pdfFail("Format halaman \"" + part + "\" tidak valid. Contoh: 1,3-5.");
+      var start = parseInt(m[1], 10);
+      var end = m[2] !== undefined ? parseInt(m[2], 10) : start;
+      if (start < 1 || end < start || end > total)
+        pdfFail("Halaman \"" + part + "\" tidak valid; PDF ini punya " +
+                total + " halaman.");
+      for (var n = start; n <= end; n++) indices.push(n - 1);
+      if (indices.length > 10000)
+        pdfFail("Terlalu banyak halaman yang dipilih (maks 10000).");
+    });
+    return indices;
+  }
+
+  /* Ambil halaman pilihan, mis. splitPdf(buf, "1,3-5") -> Blob PDF.
+     Urutan dan duplikat mengikuti tulisan pengguna. */
+  async function splitPdf(input, pageSpec) {
+    var doc = parsePdfDoc(await pdfInputBytes(input));
+    var indices = parsePageSpec(pageSpec, doc.pages.length);
+    var pageNums = indices.map(function (i) { return doc.pages[i].num; });
+    var out = { objects: [null, null, null] }; // 1=Catalog, 2=Pages
+    var ctx = newCopyCtx(doc, out, "split", new Set(pageNums), false);
+    return finishWithPages(out, collectKids(ctx, doc, pageNums));
+  }
+
+  async function deflateBytes(bytes) {
+    var cs = new CompressionStream("deflate"); // zlib = FlateDecode
+    var reader = cs.readable.getReader();
+    var chunks = [], total = 0;
+    var reading = (async function () {
+      for (;;) {
+        var r = await reader.read();
+        if (r.done) break;
+        chunks.push(r.value); total += r.value.length;
+      }
+    })();
+    var writer = cs.writable.getWriter();
+    await writer.write(bytes);
+    await writer.close();
+    await reading;
+    var out = new Uint8Array(total), at = 0;
+    chunks.forEach(function (c) { out.set(c, at); at += c.length; });
+    return out;
+  }
+
+  /* Kecilkan PDF: buang /Metadata + objek tak terjangkau, kompres stream
+     tanpa /Filter pakai CompressionStream('deflate') bila lebih kecil.
+     Mengembalikan {blob, before, after}; bila hasil tidak lebih kecil,
+     blob asli dikembalikan apa adanya (after === before, jujur). */
+  async function compressPdf(input) {
+    var bytes = await pdfInputBytes(input);
+    var before = bytes.length;
+    var doc = parsePdfDoc(bytes);
+    var out = { objects: [null] };
+    var ctx = newCopyCtx(doc, out, "compress", null, true);
+    var rootNum = copyRef(ctx, doc.rootNum);
+    var infoNum = null;
+    if (doc.infoNum && !doc.metadataNums.has(doc.infoNum))
+      infoNum = copyRef(ctx, doc.infoNum);
+
+    if (typeof CompressionStream !== "undefined") {
+      for (var i = 1; i < out.objects.length; i++) {
+        var obj = out.objects[i];
+        if (!obj || !obj.stream || obj.node.type !== "dict") continue;
+        if (dictGet(obj.node, "Filter") !== undefined) continue;
+        if (obj.stream.length < 64) continue;
+        var squeezed = await deflateBytes(obj.stream);
+        if (squeezed.length < obj.stream.length) {
+          obj.stream = squeezed;
+          dictSet(obj.node, "Filter", nameNode("FlateDecode"));
+          dictRemove(obj.node, "DecodeParms");
+          dictRemove(obj.node, "DP");
+        }
+      }
+    }
+    var result = buildPdfBytes(out, rootNum, infoNum);
+    if (result.length >= before)
+      return { blob: new Blob([bytes], { type: "application/pdf" }),
+               before: before, after: before };
+    return { blob: new Blob([result], { type: "application/pdf" }),
+             before: before, after: result.length };
+  }
+
+  window.JinkPdf.mergePdfs = mergePdfs;
+  window.JinkPdf.splitPdf = splitPdf;
+  window.JinkPdf.compressPdf = compressPdf;
 })();
