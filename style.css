@@ -238,3 +238,14 @@ input[type=file]{max-width:100%}
 .dir-ic{display:flex;align-items:center;justify-content:center}
 .toolcard .dir-ic img{width:40px;height:40px;object-fit:contain}
 .toolcard .dir-letter{line-height:44px;font-size:19px;font-weight:700;color:#fff;text-align:center}
+
+/* Background gambar Ade 19 Des 2026: fixed cover + overlay, kartu semi-transparan */
+:root{--surface:rgba(12,33,66,.86);--card:rgba(14,39,72,.84);--card2:rgba(18,49,92,.88);--input:rgba(8,26,49,.9);--headbg:rgba(6,17,34,.88);--overlay:rgba(3,12,28,.62)}
+:root[data-theme="light"],body.light{--surface:rgba(255,255,255,.9);--card:rgba(255,255,255,.88);--card2:rgba(238,245,255,.92);--input:rgba(255,255,255,.95);--headbg:rgba(244,248,255,.9);--overlay:rgba(244,248,255,.84)}
+body{background:#04101f}
+:root[data-theme="light"] body,body.light{background:#e9f1fd}
+body::before{content:"";position:fixed;inset:0;z-index:-1;background:linear-gradient(var(--overlay),var(--overlay)),url("background.jpg?v=20261219j") center/cover no-repeat}
+header{background:var(--headbg);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+nav.mainnav.open{background:var(--headbg)}
+.hero{background:linear-gradient(135deg,var(--surface),var(--card2))}
+footer{background:var(--headbg);border-radius:16px 16px 0 0}
