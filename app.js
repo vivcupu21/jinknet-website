@@ -52,7 +52,9 @@ if(D.tools.length)el.innerHTML=groups.map(function(g){var list=D.tools.filter(fu
 var used={};ed.forEach(function(a){used[a.slug]=1});
 var lat=D.articles.filter(function(a){return !used[a.slug]}).slice(0,6);lat.forEach(function(a){used[a.slug]=1});
 var pop=D.articles.filter(function(a){return a.popular&&!used[a.slug]}).concat(D.articles.filter(function(a){return !used[a.slug]})).filter(function(a,i,arr){return arr.indexOf(a)===i}).slice(0,6);
-fill('editor',ed.map(artCard).join(''));fill('latest',lat.map(artCard).join(''));fill('popular',pop.map(artCard).join(''))})();
+pop.forEach(function(a){used[a.slug]=1});
+var rec=D.articles.filter(function(a){return !used[a.slug]}).slice(0,6);
+fill('editor',ed.map(artCard).join(''));fill('latest',lat.map(artCard).join(''));fill('popular',pop.map(artCard).join(''));fill('rekomendasi',rec.map(artCard).join(''))})();
 document.querySelectorAll('[data-category]').forEach(function(el){
   var cat=el.getAttribute('data-category');
   var list=D.articles.filter(function(a){return a.category===cat||(cat==='AI & Artificial Intelligence'&&a.category==='AI')});
