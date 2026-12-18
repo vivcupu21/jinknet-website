@@ -214,14 +214,22 @@ input[type=file]{max-width:100%}
 .toolcard .tic img{width:44px;height:44px;display:block}
 .tile .ic-logo{background:#fff;display:flex;align-items:center;justify-content:center;overflow:hidden}
 .tile .ic-logo img{width:36px;height:36px;object-fit:contain;display:block}
-/* Semua shortcut kecil 19 Des 2026: desktop 11, tablet 6, HP 4 */
-.sc-login{grid-template-columns:repeat(11,1fr);gap:8px}
-.tile-login{padding:10px 4px}
-.tile-login .ic{width:40px;height:40px;margin:0 auto 5px;border-radius:11px}
-.tile-login .ic-logo img{width:30px;height:30px}
-.tile-login h3{font-size:12px;line-height:1.25;margin:0;min-height:0}
+/* Shortcut persegi panjang pendek + Cari Google 19 Des 2026: desktop 6, HP 2 */
+.sc-head{display:flex;align-items:center;gap:16px;margin:0 0 14px}
+.sc-head h2{margin:0;white-space:nowrap}
+.gsearch{display:flex;align-items:center;gap:8px;flex:1;max-width:520px;background:#fff;border:1px solid var(--line);border-radius:99px;padding:4px 6px 4px 14px}
+.gsearch img{width:20px;height:20px;object-fit:contain;flex:none}
+.gsearch input{flex:1;min-width:0;border:0;background:transparent;color:#10233f;padding:6px 2px;font-size:13px}
+.gsearch input:focus{outline:none}
+.gsearch:focus-within{outline:3px solid var(--cyan);outline-offset:2px}
+.gsearch button{flex:none;border:0;border-radius:99px;background:var(--blue);color:#fff;padding:7px 16px;font:inherit;font-size:13px;cursor:pointer}
+.sc-login{grid-template-columns:repeat(6,1fr);gap:8px}
+.tile-login{flex-direction:row;align-items:center;text-align:left;padding:7px 10px;gap:9px;min-height:40px}
+.tile-login .ic{width:30px;height:30px;margin:0;border-radius:8px;flex:none;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;color:#fff}
+.tile-login .ic-logo img{width:24px;height:24px}
+.tile-login h3{font-size:12.5px;line-height:1.25;margin:0;min-height:0}
 .art-cover{margin:14px 0}
 .art-cover img{width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:12px;display:block}
 .art-cover figcaption{font-size:12px;color:var(--muted);margin-top:6px}
-@media(max-width:1024px){.sc-login{grid-template-columns:repeat(6,1fr)}}
-@media(max-width:640px){.sc-login{grid-template-columns:repeat(4,1fr)}}
+@media(max-width:1024px){.sc-login{grid-template-columns:repeat(3,1fr)}}
+@media(max-width:640px){.sc-login{grid-template-columns:repeat(2,1fr)}.sc-head{flex-direction:column;align-items:stretch;gap:10px}.gsearch{max-width:none}}

@@ -202,7 +202,7 @@ function renderShortcuts(){
   var seen={};order.forEach(function(g){seen[g]=1});
   all.forEach(function(x){if(!seen[x.group||'Shortcut']){order.push(x.group||'Shortcut');seen[x.group||'Shortcut']=1}});
   if(all.length)scBox.innerHTML=order.map(function(g){var list=all.filter(function(x){return (x.group||'Shortcut')===g});
-    return list.length?'<section class="block"><h2>'+esc(g)+'</h2><div class="grid sc-grid sc-login">'+list.map(scTile).join('')+'</div></section>':''}).join('');
+    return list.length?'<section class="block">'+(g==='Login Cepat'?'<div class="sc-head"><h2>'+esc(g)+'</h2><form class="gsearch" action="https://www.google.com/search" method="get" target="_blank" rel="noopener" role="search"><img src="'+prefix+'logo/google.png" alt="" width="20" height="20"><label class="sr-only" for="googleSearch">Cari di Google</label><input id="googleSearch" type="search" name="q" placeholder="Cari di Google" autocomplete="off" required><button type="submit">Cari</button></form></div>':'<h2>'+esc(g)+'</h2>')+'<div class="grid sc-grid sc-login">'+list.map(scTile).join('')+'</div></section>':''}).join('');
 }
 renderShortcuts();
 var scAdd=$('scAdd');
