@@ -43,17 +43,20 @@ function catLink(cat){var slug=CATSLUG[cat];return slug?'<a href="'+prefix+'kate
 function readMin(a){var w=(a.bodyHtml||a.excerpt||'').replace(/<[^>]+>/g,' ').split(/\s+/).filter(Boolean).length;return Math.max(1,Math.ceil(w/200))}
 function artCard(a){return '<div class="card"><div class="thumb" style="background:'+(CATCOLOR[a.category]||CATCOLOR.Teknologi)+'" aria-hidden="true"><span>'+esc((a.category||'J')[0])+'</span></div><span class="tag">'+catLink(a.category)+'</span><h3><a class="stretch" href="'+prefix+'artikel.html?slug='+encodeURIComponent(a.slug)+'">'+esc(a.title)+'</a></h3><p class="excerpt">'+esc(a.excerpt)+'</p><p class="meta">'+esc(a.category)+' \u00b7 <time datetime="'+esc(a.date)+'">'+fmtDate(a.date)+'</time> \u00b7 '+readMin(a)+' menit baca</p><p class="cardact">'+bmBtn(a)+'</p></div>'}
 function toolCard(t){return '<div class="card toolcard"><div class="tic" aria-hidden="true">'+esc(t.icon||t.name[0])+'</div><span class="tag">'+esc(t.cat||'Tools')+'</span><h3><a class="stretch" href="'+prefix+'tools.html#'+t.id+'">'+esc(t.name)+'</a></h3><p>'+esc(t.desc)+'</p><p class="meta"><a class="btn" tabindex="-1" href="'+prefix+'tools.html#'+t.id+'">Gunakan</a></p></div>'}
-function fill(id,html){var el=$(id);if(el)el.innerHTML=html||'<p>Belum ada isi.</p>'}
+function fill(id,html){var el=$(id);if(el&&html)el.innerHTML=html}
 fill('cats',D.categories.map(function(c){return '<div class="card catcard"><h3><a class="stretch" href="kategori/'+c.slug+'.html">'+esc(c.name)+'</a></h3><p>'+esc(c.desc)+'</p></div>'}).join(''));
 fill('toolsPick',D.tools.slice(0,6).map(toolCard).join(''));
 (function(){var el=$('toolList');if(!el)return;var groups=['Image Tools','PDF Tools','Text Tools','Calculator Tools','Digital Tools'];
-el.innerHTML=groups.map(function(g){var list=D.tools.filter(function(t){return t.cat===g});return list.length?'<section class="block toolgroup" id="grup-'+g.toLowerCase().replace(/[^a-z]+/g,'-')+'"><h2>'+g+'</h2><div class="grid tools-grid">'+list.map(toolCard).join('')+'</div></section>':''}).join('')})();
-fill('latest',D.articles.slice(0,6).map(artCard).join(''));
-fill('popular',D.articles.filter(function(a){return a.popular}).slice(0,6).map(artCard).join(''));
-fill('editor',(D.articles.filter(function(a){return a.popular}).slice(0,3).length?D.articles.filter(function(a){return a.popular}).slice(0,3):D.articles.slice(0,3)).map(artCard).join(''));
+if(D.tools.length)el.innerHTML=groups.map(function(g){var list=D.tools.filter(function(t){return t.cat===g});return list.length?'<section class="block toolgroup" id="grup-'+g.toLowerCase().replace(/[^a-z]+/g,'-')+'"><h2>'+g+'</h2><div class="grid tools-grid">'+list.map(toolCard).join('')+'</div></section>':''}).join('')})();
+(function(){var ed=D.articles.filter(function(a){return a.popular}).slice(0,3);if(!ed.length)ed=D.articles.slice(0,3);
+var used={};ed.forEach(function(a){used[a.slug]=1});
+var lat=D.articles.filter(function(a){return !used[a.slug]}).slice(0,6);lat.forEach(function(a){used[a.slug]=1});
+var pop=D.articles.filter(function(a){return a.popular&&!used[a.slug]}).concat(D.articles.filter(function(a){return !used[a.slug]})).filter(function(a,i,arr){return arr.indexOf(a)===i}).slice(0,6);
+fill('editor',ed.map(artCard).join(''));fill('latest',lat.map(artCard).join(''));fill('popular',pop.map(artCard).join(''))})();
 document.querySelectorAll('[data-category]').forEach(function(el){
   var cat=el.getAttribute('data-category');
   var list=D.articles.filter(function(a){return a.category===cat||(cat==='AI & Artificial Intelligence'&&a.category==='AI')});
+  if(!D.articles.length)return;
   if(!list.length){el.innerHTML='<div class="card"><p>Artikel kategori ini segera hadir. Sementara itu buka <a href="'+prefix+'tools.html">Tools Gratis</a> atau <a href="'+prefix+'index.html">beranda</a>.</p></div>';return}
   var per=12,page=0,pages=Math.ceil(list.length/per);
   function draw(){el.innerHTML=list.slice(page*per,page*per+per).map(artCard).join('')+
@@ -190,7 +193,7 @@ function renderShortcuts(){
   var order=['Login Cepat','Produktivitas','AI Tools','Teknologi','Pendidikan','Gaming','Desain','Download','Bermanfaat','Shortcut Saya'];
   var seen={};order.forEach(function(g){seen[g]=1});
   all.forEach(function(x){if(!seen[x.group||'Shortcut']){order.push(x.group||'Shortcut');seen[x.group||'Shortcut']=1}});
-  scBox.innerHTML=order.map(function(g){var list=all.filter(function(x){return (x.group||'Shortcut')===g});
+  if(all.length)scBox.innerHTML=order.map(function(g){var list=all.filter(function(x){return (x.group||'Shortcut')===g});
     return list.length?'<section class="block"><h2>'+esc(g)+'</h2><div class="grid sc-grid">'+list.map(scTile).join('')+'</div></section>':''}).join('');
 }
 renderShortcuts();
