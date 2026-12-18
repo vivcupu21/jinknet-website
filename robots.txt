@@ -1,3 +1,5 @@
+# JINK.NET
 User-agent: *
 Allow: /
+
 Sitemap: https://jinknet.my.id/sitemap.xml
