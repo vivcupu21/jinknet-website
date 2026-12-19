@@ -128,11 +128,12 @@ function attachSuggest(input,box){
 var hideSug=attachSuggest($('q'),$('suggest'))||function(){};
 (function(){var hsInput=$('siteSearch');if(!hsInput||!D.articles.length&&!D.tools.length)return;
   var box=document.createElement('div');box.id='headSuggest';box.className='suggest head-sug';box.hidden=true;
-  var form=hsInput.closest?hsInput.closest('form'):null;if(!form)return;form.appendChild(box);attachSuggest(hsInput,box)})();
+  var form=hsInput.closest?hsInput.closest('form'):null;if(!form)return;form.appendChild(box);attachSuggest(hsInput,box);form.addEventListener('submit',function(ev){if(!hsInput.value.trim()){ev.preventDefault();hsInput.focus()}})})();
 var qp=new URLSearchParams(location.search).get('q');
 if(qp&&$('q')){$('q').value=qp;search(qp)}
 function copyText(t,btn){var old=btn?btn.textContent:'';function ok(){if(btn){btn.textContent='Tersalin';setTimeout(function(){btn.textContent=old},1600)}}function fail(){if(btn){btn.textContent='Gagal menyalin';setTimeout(function(){btn.textContent=old},1600)}}
-  if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(t).then(ok,fail);else fail()}
+  function fb(){try{var ta=document.createElement('textarea');ta.value=t;ta.style.position='fixed';ta.style.opacity='0';document.body.appendChild(ta);ta.select();var d=document.execCommand('copy');document.body.removeChild(ta);if(d)ok();else fail()}catch(e){fail()}}
+  if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(t).then(ok,fb);else fb()}
 // artikel: URL lama /artikel?slug=... diarahkan ke halaman statis /artikel/<slug>
 var ab=$('articleBox');
 if(ab){
@@ -175,7 +176,7 @@ function renderShortcuts(){
   var html='';
   if(favs.length)html+='<section class="block sc-sec" data-group="Favorit"><h2>Favorit</h2><div class="grid sc-grid sc-login">'+favs.map(function(x){return scTile(x.s,x.mine)}).join('')+'</div></section>';
   html+=order.map(function(g){var list=all.filter(function(x){return (x.s.group||'Shortcut')===g});
-    return list.length?'<section class="block sc-sec" data-group="'+esc(g)+'">'+(g==='Login Cepat'?'<div class="sc-head"><h2>'+esc(g)+'</h2><form class="gsearch" action="https://www.google.com/search" method="get" target="_blank" rel="noopener" role="search"><img src="'+prefix+'logo/google.png" alt="" width="20" height="20"><label class="sr-only" for="googleSearch">Cari di Google</label><input id="googleSearch" type="search" name="q" placeholder="Cari di Google" autocomplete="off" required><button type="submit">Cari</button></form></div>':'<h2>'+esc(g)+'</h2>')+'<div class="grid sc-grid sc-login">'+list.map(function(x){return scTile(x.s,x.mine)}).join('')+'</div></section>':''}).join('');
+    return list.length?'<section class="block sc-sec" data-group="'+esc(g)+'">'+(g==='Login Cepat'?'<div class="sc-head"><h2>'+esc(g)+'</h2><form class="gsearch" action="https://www.google.com/search" method="get" target="_blank" rel="noopener" role="search"><img src="'+prefix+'logo/google.png" alt="Logo Google" width="20" height="20"><label class="sr-only" for="googleSearch">Cari di Google</label><input id="googleSearch" type="search" name="q" placeholder="Cari di Google" autocomplete="off" required><button type="submit">Cari</button></form></div>':'<h2>'+esc(g)+'</h2>')+'<div class="grid sc-grid sc-login">'+list.map(function(x){return scTile(x.s,x.mine)}).join('')+'</div></section>':''}).join('');
   scBox.innerHTML=html;
   scFilter();
 }
@@ -204,7 +205,7 @@ if(scBox)scBox.addEventListener('click',function(e){
     renderShortcuts();return}
   if(del){var mine=scMine(),idx=parseInt(del.getAttribute('data-sc-del'),10);
     var gone=mine.splice(idx,1)[0];
-    if(scSaveMine(mine)){scMsg('Shortcut "'+(gone?gone.name:'')+'" dihapus.');if(scEditIdx===idx)scEditIdx=-1;renderShortcuts()}
+    if(scSaveMine(mine)){if(gone){var fv=scFavs().filter(function(u){return u!==gone.url});try{localStorage.setItem('jink-sc-fav',JSON.stringify(fv))}catch(e){}}scMsg('Shortcut "'+(gone?gone.name:'')+'" dihapus.');if(scEditIdx===idx)scEditIdx=-1;renderShortcuts()}
     else scMsg('Gagal menghapus, penyimpanan browser penuh.');return}
   if(ed){var m2=scMine(),j=parseInt(ed.getAttribute('data-sc-edit'),10),it=m2[j];if(!it)return;
     scEditIdx=j;$('scName').value=it.name;$('scUrl').value=it.url;
@@ -333,15 +334,15 @@ if(icGo)icGo.onclick=function(){var f=$('icFile').files[0];if(!checkFile(f,{img:
   loadImg(f,function(img){var cv=$('icCanvas');cv.width=img.naturalWidth;cv.height=img.naturalHeight;
   var ctx=cv.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,cv.width,cv.height);ctx.drawImage(img,0,0);
   canvasBlob(cv,'image/jpeg',($('icQ').value||70)/100,function(b){if(!b){$('icOut').textContent='Kompresi gagal di browser ini. Coba gambar lebih kecil.';return}
-    $('icOut').innerHTML='Ukuran awal '+(f.size/1024).toFixed(1)+' KB → hasil '+(b.size/1024).toFixed(1)+' KB. ';
+    $('icOut').innerHTML='Ukuran awal '+(f.size/1024).toFixed(1)+' KB → hasil '+(b.size/1024).toFixed(1)+' KB.'+(b.size>=f.size?' Hasil tidak lebih kecil dari awal — turunkan kualitas atau pakai file aslinya.':'')+' ';
     var btn=document.createElement('button');btn.textContent='Unduh hasil';btn.onclick=function(){download('jinknet-kompres.jpg',b)};$('icOut').appendChild(btn);});},$('icOut'));};
 var irGo=$('irGo');
 if(irGo)irGo.onclick=function(){var f=$('irFile').files[0];if(!checkFile(f,{img:true,maxMB:15,out:$('irOut')}))return;loadImg(f,function(img){
-  var w=Math.min(4000,Math.max(16,parseInt($('irW').value)||800)),h=Math.round(img.naturalHeight*w/img.naturalWidth);
+  var wReq=parseInt($('irW').value);var w=Math.min(4000,Math.max(16,wReq||800)),h=Math.round(img.naturalHeight*w/img.naturalWidth);
   if(h>4000){h=4000;w=Math.max(16,Math.round(img.naturalWidth*h/img.naturalHeight))}
   if(w*h>16000000){var sc=Math.sqrt(16000000/(w*h));w=Math.max(16,Math.floor(w*sc));h=Math.max(16,Math.floor(h*sc))}
   var cv=$('irCanvas');cv.width=w;cv.height=h;cv.getContext('2d').drawImage(img,0,0,w,h);
-  canvasBlob(cv,'image/png',1,function(b){if(!b){$('irOut').textContent='Resize gagal, hasil terlalu besar. Pakai lebar lebih kecil.';return}$('irOut').innerHTML='Hasil '+w+'×'+h+' px. ';
+  canvasBlob(cv,'image/png',1,function(b){if(!b){$('irOut').textContent='Resize gagal, hasil terlalu besar. Pakai lebar lebih kecil.';return}$('irOut').innerHTML='Hasil '+w+'×'+h+' px.'+((!wReq||wReq!==w)?' Lebar disesuaikan ke '+w+' px (batas 16–4000 px).':'')+' ';
   var btn=document.createElement('button');btn.textContent='Unduh hasil';btn.onclick=function(){download('jinknet-resize.png',b)};$('irOut').appendChild(btn);});},$('irOut'));};
 var cvGo=$('cvGo');
 if(cvGo)cvGo.onclick=function(){var f=$('cvFile').files[0];var out=$('cvOut');
@@ -411,11 +412,11 @@ function calcEval(e){var i=0;function ws(){while(e[i]===' ')i++}
     for(;;){ws();if(e[i]==='%'){i++;v/=100}else return v}}
   var r=expr();ws();if(i<e.length)throw 0;return r}
 var calcGo=$('calcGo');
-if(calcGo)calcGo.onclick=function(){var e=$('calcExpr').value.replace(/,/g,'.');
+if(calcGo)calcGo.onclick=function(){var raw=$('calcExpr').value.trim();var e=raw.replace(/(\d)\.(\d{3})(?![0-9])/g,'$1$2').replace(/(\d)\.(\d{3})(?![0-9])/g,'$1$2').replace(/,/g,'.');
   if(!/^[0-9+\-*/(). %]+$/.test(e)){$('calcOut').textContent='Hanya angka dan + - * / ( ) %';return}
-  try{var r=calcEval(e);$('calcOut').textContent=isFinite(r)?e+' = '+fmt(r):(/\/\s*0(?![0-9.])/.test(e)?'Hasil tidak terdefinisi (pembagian dengan nol).':'Hasil terlalu besar untuk dihitung.')}
+  try{var r=calcEval(e);$('calcOut').textContent=isFinite(r)?raw+' = '+fmt(r):(/\/\s*0(?![0-9.])/.test(e)?'Hasil tidak terdefinisi (pembagian dengan nol).':'Hasil terlalu besar untuk dihitung.')}
   catch(err){$('calcOut').textContent='Ekspresi tidak valid.'}};
-var dGo=$('dGo');if(dGo)dGo.onclick=function(){var p=num('dPrice'),d=num('dPct');if(p<0||d<0||d>100){$('dOut').textContent='Harga tidak boleh negatif dan diskon harus 0\u2013100%.';return}
+var dGo=$('dGo');if(dGo)dGo.onclick=function(){if($('dPrice').value===''||$('dPct').value===''){$('dOut').textContent='Isi harga dan persen diskon dulu.';return}var p=num('dPrice'),d=num('dPct');if(p<0||d<0||d>100){$('dOut').textContent='Harga tidak boleh negatif dan diskon harus 0\u2013100%.';return}
   $('dOut').textContent='Potongan Rp'+fmt(p*d/100)+' · Bayar Rp'+fmt(p-p*d/100)};
 var pGo=$('pGo');if(pGo)pGo.onclick=function(){var w=num('pWhole');
   $('pOut').textContent=w?fmt(num('pPart')/w*100)+'%':'Total tidak boleh 0'};
@@ -424,7 +425,7 @@ var ageGo=$('ageGo');if(ageGo)ageGo.onclick=function(){var v=$('ageDate').value;
   if(n<new Date(n.getFullYear(),b.getMonth(),b.getDate()))y--;
   $('ageOut').textContent='Umur '+y+' tahun'};
 var prGo=$('prGo');if(prGo)prGo.onclick=function(){var c=num('prCost'),s=num('prSell');
-  $('prOut').textContent='Keuntungan Rp'+fmt(s-c)+(c?' · Margin '+fmt((s-c)/c*100)+'%':'')};
+  $('prOut').textContent=(s-c<0?'Kerugian Rp'+fmt(c-s):'Keuntungan Rp'+fmt(s-c))+(c?' · Margin '+fmt((s-c)/c*100)+'%':'')};
 var netGo=$('netGo');if(netGo)netGo.onclick=function(){if(num('netHours')<0||num('netDays')<0){$('netOut').textContent='Jam dan hari tidak boleh negatif.';return}
   if(num('netHours')>24){$('netOut').textContent='Jam video per hari maksimal 24 jam.';return}
   var nd=$('netDays').value===''?30:num('netDays');$('netOut').textContent='Perkiraan '+fmt(num('netHours')*3*nd)+' GB untuk '+nd+' hari (video HD ±3 GB/jam).'};
@@ -509,7 +510,7 @@ if(tfGo)tfGo.onclick=function(){var lines=$('tfText').value.split('\n');
 var tfCopy=$('tfCopy');if(tfCopy)tfCopy.onclick=function(){copyOut('tfOut',tfCopy)};
 var tfDl=$('tfDl');if(tfDl)tfDl.onclick=function(){
   if(!$('tfOut').textContent&&tfGo)tfGo.onclick();
-  if(!$('tfOut').textContent){alert('Tulis teks dulu, lalu rapikan sebelum unduh.');return}
+  if(!$('tfOut').textContent){$('tfOut').textContent='Tulis teks dulu, lalu rapikan sebelum unduh.';return}
   download('jinknet-teks.txt',new Blob([$('tfOut').textContent],{type:'text/plain'}))};
 // halaman penulis: artikel terbaru Tim JINK.NET dari data.js
 (function(){var box=$('authorArticles');if(!box)return;
@@ -599,6 +600,6 @@ var tfDl=$('tfDl');if(tfDl)tfDl.onclick=function(){
 // dashboard: ciutkan sidebar + scrim drawer
 (function(){var g=function(id){return document.getElementById(id)};var c=g('sbCollapse'),sc=g('sbScrim'),sb=g('mainNav'),mb2=g('menuBtn');
 function syncSb(){var mini=document.documentElement.classList.contains('sb-mini');if(c){c.setAttribute('aria-pressed',mini?'true':'false');c.setAttribute('aria-label',mini?'Lebarkan menu':'Ciutkan menu')}}
-if(c){syncSb();c.onclick=function(){var mini=document.documentElement.classList.toggle('sb-mini');try{localStorage.setItem('jink-sb',mini?'mini':'full')}catch(e){}syncSb()}}
+if(c){syncSb();c.onclick=function(){if(window.innerWidth<=900)return;var mini=document.documentElement.classList.toggle('sb-mini');try{localStorage.setItem('jink-sb',mini?'mini':'full')}catch(e){}syncSb()}}
 if(sb&&sc){new MutationObserver(function(){sc.hidden=!sb.classList.contains('open')}).observe(sb,{attributes:true,attributeFilter:['class']});
 sc.onclick=function(){sb.classList.remove('open');sc.hidden=true;if(mb2){mb2.setAttribute('aria-expanded','false');mb2.focus()}}}})();
