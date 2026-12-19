@@ -373,10 +373,19 @@ if(dlGo)dlGo.onclick=function(){var seen=new Set(),out=[];
 var dlCopy=$('dlCopy');if(dlCopy)dlCopy.onclick=function(){if(navigator.clipboard)navigator.clipboard.writeText($('dlOut').textContent)};
 function num(id){return parseFloat(($(id)||{}).value)||0}
 function fmt(n){return n.toLocaleString('id-ID',{maximumFractionDigits:2})}
+function calcEval(e){var i=0;function ws(){while(e[i]===' ')i++}
+  function expr(){var v=term();for(;;){ws();if(e[i]==='+'){i++;v+=term()}else if(e[i]==='-'){i++;v-=term()}else return v}}
+  function term(){var v=factor();for(;;){ws();if(e[i]==='*'){i++;v*=factor()}else if(e[i]==='/'){i++;v/=factor()}else return v}}
+  function factor(){ws();var v;
+    if(e[i]==='-'){i++;v=-factor()}else if(e[i]==='+'){i++;v=factor()}
+    else if(e[i]==='('){i++;v=expr();ws();if(e[i]!==')')throw 0;i++}
+    else{var m=/^(\d+(?:\.\d*)?|\.\d+)/.exec(e.slice(i));if(!m)throw 0;v=parseFloat(m[0]);i+=m[0].length}
+    for(;;){ws();if(e[i]==='%'){i++;v/=100}else return v}}
+  var r=expr();ws();if(i<e.length)throw 0;return r}
 var calcGo=$('calcGo');
 if(calcGo)calcGo.onclick=function(){var e=$('calcExpr').value;
   if(!/^[0-9+\-*/(). %]+$/.test(e)){$('calcOut').textContent='Hanya angka dan + - * / ( ) %';return}
-  try{var r=Function('"use strict";return('+e.replace(/%/g,'/100')+')')();$('calcOut').textContent=isFinite(r)?e+' = '+fmt(r):'Hasil tidak terdefinisi (pembagian dengan nol).'}
+  try{var r=calcEval(e);$('calcOut').textContent=isFinite(r)?e+' = '+fmt(r):'Hasil tidak terdefinisi (pembagian dengan nol).'}
   catch(err){$('calcOut').textContent='Ekspresi tidak valid.'}};
 var dGo=$('dGo');if(dGo)dGo.onclick=function(){var p=num('dPrice'),d=num('dPct');if(p<0||d<0||d>100){$('dOut').textContent='Harga tidak boleh negatif dan diskon harus 0\u2013100%.';return}
   $('dOut').textContent='Potongan Rp'+fmt(p*d/100)+' · Bayar Rp'+fmt(p-p*d/100)};
