@@ -348,6 +348,7 @@ footer .wrap{padding:0 24px}
  .shell{margin-left:0}
  .sidebar{transform:translateX(-105%);width:250px;box-shadow:0 0 40px rgba(0,0,0,.5)}
  .sidebar.open{transform:none}
+ .sb-collapse{display:none}
  html.sb-mini .sb-nav span,html.sb-mini .sb-bottom span,html.sb-mini .sb-group span{display:inline}
  html.sb-mini .sb-nav a.sb-sub{display:flex}
  #menuBtn{display:block;flex:none}
