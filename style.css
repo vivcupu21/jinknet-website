@@ -244,7 +244,7 @@ input[type=file]{max-width:100%}
 :root[data-theme="light"],body.light{--surface:rgba(255,255,255,.9);--card:rgba(255,255,255,.88);--card2:rgba(238,245,255,.92);--input:rgba(255,255,255,.95);--headbg:rgba(244,248,255,.9);--overlay:rgba(244,248,255,.84)}
 body{background:#04101f}
 :root[data-theme="light"] body,body.light{background:#e9f1fd}
-body::before{content:"";position:fixed;inset:0;z-index:-1;background:linear-gradient(var(--overlay),var(--overlay)),url("background.jpg?v=20261219m") center/cover no-repeat}
+body::before{content:"";position:fixed;inset:0;z-index:-1;background:linear-gradient(var(--overlay),var(--overlay)),url("background.jpg?v=20261219n") center/cover no-repeat}
 header{background:var(--headbg);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
 nav.mainnav.open{background:var(--headbg)}
 .hero{background:linear-gradient(135deg,var(--surface),var(--card2))}
@@ -265,7 +265,7 @@ article{max-width:820px}
 [hidden]{display:none!important}
 button,.btn{background:linear-gradient(90deg,#1677FF,#00a8cc)}
 body{background:#080D1A}
-body::before{background:linear-gradient(var(--overlay),var(--overlay)),url("background.jpg?v=20261219m") center/cover no-repeat}
+body::before{background:linear-gradient(var(--overlay),var(--overlay)),url("background.jpg?v=20261219n") center/cover no-repeat}
 .hbar{padding-left:16px;padding-right:16px}
 nav.mainnav.open{background:#080D1A;left:0;right:0}
 :root[data-theme="light"] nav.mainnav.open,body.light nav.mainnav.open{background:#f4f8ff}
@@ -283,3 +283,15 @@ nav.mainnav.open{background:#080D1A;left:0;right:0}
  #themeBtn{margin-left:auto}
 }
 @media(prefers-reduced-motion:reduce){.back-top{scroll-behavior:auto}}
+
+/* Tahap 2 audit 19 Des 2026: shortcut cari/favorit/kelola, direktori cari/filter */
+.sc-tools{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:14px 0 4px}
+.sc-tools input[type=search]{flex:1;min-width:200px;max-width:420px}
+.sc-tools select{max-width:220px}
+.sc-wrap{position:relative;display:flex;flex-direction:column}
+.sc-wrap .tile{flex:1}
+.sc-fav{position:absolute;top:6px;right:6px;width:28px;height:28px;padding:0;border-radius:50%;background:var(--card2);color:var(--muted);font-size:15px;line-height:1;box-shadow:none}
+.sc-fav.on{color:#ffc531}
+.sc-manage{display:flex;gap:6px;justify-content:center;margin-top:6px}
+.sc-mini{padding:3px 10px;font-size:12px}
+@media(max-width:640px){nav.mainnav.open{top:100%}}
