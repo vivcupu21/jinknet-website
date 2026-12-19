@@ -6,9 +6,10 @@
   var btn=document.getElementById('contactSubmit');
   var widget=document.getElementById('captchaWidget');
   var rendered=false;
-  window.jinkCaptchaLoad=function(){
-    if(rendered||!widget||!window.grecaptcha) return;
+  function doRender(){
+    if(rendered||!widget||!window.grecaptcha||!grecaptcha.render) return;
     try{
+      widget.innerHTML='';
       grecaptcha.render(widget,{
         sitekey:widget.getAttribute('data-sitekey'),
         callback:function(){ status.textContent=''; },
@@ -17,11 +18,25 @@
       });
       rendered=true;
     }catch(e){ /* sudah ter-render */ rendered=true; }
+  }
+  window.jinkCaptchaLoad=function(){
+    if(window.grecaptcha&&grecaptcha.ready) grecaptcha.ready(doRender);
+    else doRender();
   };
   setTimeout(function(){
-    if(!rendered&&!window.grecaptcha){
-      status.textContent='Kotak verifikasi belum termuat. Muat ulang halaman, matikan pemblokir iklan untuk situs ini bila ada.';
-    }
+    if(rendered) return;
+    if(window.grecaptcha){ window.jinkCaptchaLoad(); return; }
+    /* Script Google belum termuat (cache/pemblokir/jaringan): coba muat sekali lagi. */
+    status.textContent='Kotak verifikasi belum termuat, mencoba lagi...';
+    var s=document.createElement('script');
+    s.src='https://www.google.com/recaptcha/api.js?hl=id&render=explicit&onload=jinkCaptchaLoad';
+    s.async=true; s.defer=true;
+    document.body.appendChild(s);
+    setTimeout(function(){
+      if(!rendered){
+        status.textContent='Kotak verifikasi belum termuat. Muat ulang halaman, matikan pemblokir iklan untuk situs ini bila ada.';
+      }
+    },8000);
   },8000);
   form.addEventListener('submit',function(e){
     e.preventDefault();
