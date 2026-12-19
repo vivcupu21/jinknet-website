@@ -596,3 +596,9 @@ var tfDl=$('tfDl');if(tfDl)tfDl.onclick=function(){
   if(stop)stop.onclick=function(){stopped=true;window.speechSynthesis.cancel();out.textContent='Bacaan dihentikan.'};
 })();
 })();
+// dashboard: ciutkan sidebar + scrim drawer
+(function(){var g=function(id){return document.getElementById(id)};var c=g('sbCollapse'),sc=g('sbScrim'),sb=g('mainNav'),mb2=g('menuBtn');
+function syncSb(){var mini=document.documentElement.classList.contains('sb-mini');if(c){c.setAttribute('aria-pressed',mini?'true':'false');c.setAttribute('aria-label',mini?'Lebarkan menu':'Ciutkan menu')}}
+if(c){syncSb();c.onclick=function(){var mini=document.documentElement.classList.toggle('sb-mini');try{localStorage.setItem('jink-sb',mini?'mini':'full')}catch(e){}syncSb()}}
+if(sb&&sc){new MutationObserver(function(){sc.hidden=!sb.classList.contains('open')}).observe(sb,{attributes:true,attributeFilter:['class']});
+sc.onclick=function(){sb.classList.remove('open');sc.hidden=true;if(mb2){mb2.setAttribute('aria-expanded','false');mb2.focus()}}}})();
