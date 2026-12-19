@@ -249,3 +249,13 @@ header{background:var(--headbg);backdrop-filter:blur(8px);-webkit-backdrop-filte
 nav.mainnav.open{background:var(--headbg)}
 .hero{background:linear-gradient(135deg,var(--surface),var(--card2))}
 footer{background:var(--headbg);border-radius:16px 16px 0 0}
+
+/* Full lebar semua halaman 19 Des 2026: desktop container penuh, HP/tablet tetap */
+@media(min-width:1025px){
+.wrap{max-width:none;padding:0 28px}
+.grid,.cats-grid,.tools-grid{grid-template-columns:repeat(4,1fr)}
+.sc-grid{grid-template-columns:repeat(6,1fr)}
+.sc-login{grid-template-columns:repeat(8,1fr)}
+.pagehead,.crumb{max-width:none}
+article{max-width:820px}
+}
