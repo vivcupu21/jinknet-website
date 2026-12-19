@@ -222,9 +222,11 @@ if(scAdd)scAdd.onclick=function(){
   var mine=scMine();
   var dup=mine.some(function(m,i){return m&&m.url===url&&i!==scEditIdx})||D.shortcuts.some(function(s){return s.url===url});
   if(dup){scMsg('Shortcut dengan alamat itu sudah ada.');return}
+  var scOldUrl=(scEditIdx>=0&&mine[scEditIdx])?mine[scEditIdx].url:null;
   if(scEditIdx>=0&&mine[scEditIdx]){mine[scEditIdx]={name:name,url:url,note:'shortcut saya',icon:name[0].toUpperCase(),color:'#8b5cf6',group:group};scEditIdx=-1;scAdd.textContent='Tambah';scMsg('Shortcut "'+name+'" diperbarui.')}
   else{mine.push({name:name,url:url,note:'shortcut saya',icon:name[0].toUpperCase(),color:'#8b5cf6',group:group});scMsg('Shortcut "'+name+'" ditambahkan ke grup '+group+'.')}
   if(!scSaveMine(mine)){scMsg('Gagal menyimpan, penyimpanan browser penuh.');return}
+  if(scOldUrl&&scOldUrl!==url){var scFv=[],scSeen={};scFavs().forEach(function(u){var v=(u===scOldUrl?url:u);if(!scSeen[v]){scSeen[v]=1;scFv.push(v)}});try{localStorage.setItem('jink-sc-fav',JSON.stringify(scFv))}catch(e){}}
   $('scName').value='';$('scUrl').value='';renderShortcuts();
 };
 // direktori: cari + filter kategori
