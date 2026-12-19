@@ -7,6 +7,10 @@
   form.addEventListener('submit',function(e){
     e.preventDefault();
     if(!form.checkValidity()){ form.reportValidity(); return; }
+    var widget=form.querySelector('.g-recaptcha');
+    if(widget&&widget.getAttribute('data-sitekey')==='SITE_KEY_DARI_ADE'){ status.textContent='Verifikasi captcha belum aktif. Coba lagi nanti.'; return; }
+    var token=form.querySelector('[name="g-recaptcha-response"]');
+    if(!token||!token.value){ status.textContent='Centang kotak verifikasi dulu sebelum mengirim.'; return; }
     btn.disabled=true;
     status.textContent='Mengirim pesan...';
     fetch(form.action,{
@@ -16,6 +20,7 @@
     }).then(function(r){
       if(r.ok){
         form.reset();
+        if(window.grecaptcha) grecaptcha.reset();
         status.textContent='Pesan terkirim. Terima kasih, kami akan membalas lewat email yang Anda tulis.';
       }else{
         return r.json().catch(function(){return {};}).then(function(d){
