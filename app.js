@@ -1,4 +1,4 @@
-// JINK.NET app: tema, pencarian, render artikel/kategori/shortcut, tools
+// Jink.Net app: tema, pencarian, render artikel/kategori/shortcut, tools
 (function(){
 "use strict";
 var D=window.JINK_DATA||{articles:[],tools:[],categories:[],shortcuts:[]};
@@ -141,7 +141,7 @@ if(ab){
   var a=D.articles.filter(function(x){return x.slug===slug})[0];
   if(a){location.replace('artikel/'+encodeURIComponent(a.slug))}
   else if(slug){ab.innerHTML='<article><h1>Artikel tidak ditemukan</h1><p>Artikel itu belum terbit atau alamatnya salah. <a href="./">Kembali ke beranda</a></p></article>'}
-  else{ab.innerHTML='<article><h1>Artikel JINK.NET</h1><p>Pilih artikel dari <a href="./">beranda</a> atau kategori di menu atas.</p></article>'}
+  else{ab.innerHTML='<article><h1>Artikel Jink.Net</h1><p>Pilih artikel dari <a href="./">beranda</a> atau kategori di menu atas.</p></article>'}
 }
 // halaman artikel statis: bagikan, salin, status bookmark
 (function(){
@@ -305,9 +305,9 @@ function allTags(){var m={};D.articles.forEach(function(a){(a.tags||[]).forEach(
   if(!tag){if(head)head.textContent='Semua Tag';
     box.innerHTML='<div class="card"><p>Pilih tag di bawah untuk melihat artikelnya.</p></div>';return}
   var list=D.articles.filter(function(a){return (a.tags||[]).indexOf(tag)>=0});
-  document.title='Tag #'+tag+' — JINK.NET';
+  document.title='Tag #'+tag+' — Jink.Net';
   var tc=document.querySelector('link[rel=canonical]');if(tc)tc.href='https://jinknet.my.id/tag?tag='+encodeURIComponent(tag);
-  var tm=document.querySelector('meta[name=description]');if(tm)tm.setAttribute('content','Artikel JINK.NET dengan tag #'+tag+': '+list.length+' artikel.');
+  var tm=document.querySelector('meta[name=description]');if(tm)tm.setAttribute('content','Artikel Jink.Net dengan tag #'+tag+': '+list.length+' artikel.');
   if(head)head.textContent='Artikel dengan tag #'+tag+' ('+list.length+')';
   box.innerHTML=list.length?list.map(artCard).join(''):
     '<div class="card"><p>Tidak ada artikel dengan tag ini. <a href="./">Kembali ke beranda</a></p></div>';
@@ -514,7 +514,7 @@ var tfDl=$('tfDl');if(tfDl)tfDl.onclick=function(){
   if(!$('tfOut').textContent&&tfGo)tfGo.onclick();
   if(!$('tfOut').textContent){$('tfOut').textContent='Tulis teks dulu, lalu rapikan sebelum unduh.';return}
   download('jinknet-teks.txt',new Blob([$('tfOut').textContent],{type:'text/plain'}))};
-// halaman penulis: artikel terbaru Tim JINK.NET dari data.js
+// halaman penulis: artikel terbaru Tim Jink.Net dari data.js
 (function(){var box=$('authorArticles');if(!box)return;
   var list=D.articles.slice().sort(function(a,b){return (b.date||'').localeCompare(a.date||'')});
   var cnt=$('authorCount');

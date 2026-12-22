@@ -1,4 +1,4 @@
-/* Formulir kontak JINK.NET via Formspree + reCAPTCHA (persetujuan Ade 19 Des 2026) */
+/* Formulir kontak Jink.Net via Formspree + reCAPTCHA (persetujuan Ade 19 Des 2026) */
 (function(){
   var form=document.getElementById('contactForm');
   if(!form) return;

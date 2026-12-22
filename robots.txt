@@ -1,4 +1,4 @@
-# JINK.NET
+# Jink.Net
 User-agent: *
 Allow: /
 

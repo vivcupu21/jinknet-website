@@ -1,4 +1,4 @@
-/* Google Analytics 4 JINK.NET — ID G-EMCD3D6B11 (persetujuan Ade 19 Des 2026) */
+/* Google Analytics 4 Jink.Net — ID G-EMCD3D6B11 (persetujuan Ade 19 Des 2026) */
 window.dataLayer = window.dataLayer || [];
 function gtag(){dataLayer.push(arguments);}
 gtag('js', new Date());

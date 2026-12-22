@@ -1,4 +1,4 @@
-/* JINK.NET tools-extra.js — QR Code generator + JPG-to-PDF, 100% client-side,
+/* Jink.Net tools-extra.js — QR Code generator + JPG-to-PDF, 100% client-side,
    tanpa CDN/library. QR: mode byte (UTF-8), ECC level M, mask 0,
    versi otomatis 1-10 (kapasitas maks 213 byte, cukup URL pendek-menengah).
    Algoritma QR mengikuti spesifikasi publik QR Code (Reed-Solomon GF(256),
