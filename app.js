@@ -153,7 +153,7 @@ if(ab){
     x.setAttribute('aria-pressed',String(on));x.textContent=on?'\u2605 Tersimpan':'\u2606 Bookmark'});
 })();
 // shortcut: favorit + cari + kelola shortcut pribadi (localStorage)
-var scBox=$('shortcuts'); if(D.shortcuts&&!D.shortcuts.some(function(s){return s.url==='https://jinknet.my.id/status-pc'}))D.shortcuts.unshift({name:'Status PC',url:'https://jinknet.my.id/status-pc',note:'status pc jink.net',icon:'S',color:'#22c55e',group:'Login Cepat'});
+var scBox=$('shortcuts');
 function scMine(){var m=[];try{m=JSON.parse(localStorage.getItem('jink-shortcuts')||'[]')}catch(e){}if(!Array.isArray(m))m=[];
   return m.filter(function(x){if(!x||!x.name||!x.url)return false;try{var u=new URL(x.url);return u.protocol==='https:'&&u.hostname.indexOf('.')>0}catch(e){return false}})}
 function scSaveMine(m){try{localStorage.setItem('jink-shortcuts',JSON.stringify(m));return true}catch(e){return false}}
@@ -177,7 +177,7 @@ function renderShortcuts(){
   if(favs.length)html+='<section class="block sc-sec" data-group="Favorit"><h2>Favorit</h2><div class="grid sc-grid sc-login">'+favs.map(function(x){return scTile(x.s,x.mine)}).join('')+'</div></section>';
   html+=order.map(function(g){var list=all.filter(function(x){return (x.s.group||'Shortcut')===g});
     return list.length?'<section class="block sc-sec" data-group="'+esc(g)+'">'+(g==='Login Cepat'?'<div class="sc-head"><h2>'+esc(g)+'</h2><form class="gsearch" action="https://www.google.com/search" method="get" target="_blank" rel="noopener" role="search"><img src="'+prefix+'logo/google.png" alt="Logo Google" width="20" height="20"><label class="sr-only" for="googleSearch">Cari di Google</label><input id="googleSearch" type="search" name="q" placeholder="Cari di Google" autocomplete="off" required><button type="submit">Cari</button></form></div>':'<h2>'+esc(g)+'</h2>')+'<div class="grid sc-grid sc-login">'+list.map(function(x){return scTile(x.s,x.mine)}).join('')+'</div></section>':''}).join('');
-  scBox.innerHTML=html;
+  scBox.innerHTML=html;var lc=scBox.querySelector('[data-group="Login Cepat"]');if(lc)lc.insertAdjacentHTML('afterend','<section class="block"><h2>Status PC</h2><iframe src="https://aboy204.github.io/status-pc/" title="Status PC" loading="lazy" style="width:100%;height:640px;border:0;border-radius:16px;background:#0f172a"></iframe></section>');=html;
   scFilter();
 }
 function scFilter(){
