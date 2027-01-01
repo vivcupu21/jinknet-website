@@ -153,7 +153,7 @@ if(ab){
     x.setAttribute('aria-pressed',String(on));x.textContent=on?'\u2605 Tersimpan':'\u2606 Bookmark'});
 })();
 // shortcut: favorit + cari + kelola shortcut pribadi (localStorage)
-var scBox=$('shortcuts');
+var scBox=$('shortcuts'); if(D.shortcuts&&!D.shortcuts.some(function(s){return s.url==='https://jinknet.my.id/status-pc'}))D.shortcuts.unshift({name:'Status PC',url:'https://jinknet.my.id/status-pc',note:'status pc jink.net',icon:'S',color:'#22c55e',group:'Login Cepat'});
 function scMine(){var m=[];try{m=JSON.parse(localStorage.getItem('jink-shortcuts')||'[]')}catch(e){}if(!Array.isArray(m))m=[];
   return m.filter(function(x){if(!x||!x.name||!x.url)return false;try{var u=new URL(x.url);return u.protocol==='https:'&&u.hostname.indexOf('.')>0}catch(e){return false}})}
 function scSaveMine(m){try{localStorage.setItem('jink-shortcuts',JSON.stringify(m));return true}catch(e){return false}}
